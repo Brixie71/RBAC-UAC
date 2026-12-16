@@ -144,6 +144,7 @@ Before implementing a many-to-many relationship, verify:
 | `user_role_levels` | `role_id`, `user_level_id` | Primary key `(role_id, user_level_id)`; no timestamps | cascade from role and level |
 | `user_level_assignments` | `assignment_id`, `system_id`, `user_id`, `user_level_id`, `assigned_by`, timestamps | Unique `(user_id, user_level_id)`; `assigned_by` nullable | cascade from user, system, level; `assigned_by` null on user delete |
 | `user_role_assignments` | `user_id` (PK), `role_id`, timestamps | Primary key `user_id` | cascade from user and role |
+| `user_two_factor_authentications` | `user_id` (PK), `secret`, `recovery_codes`, `confirmed_at`, `last_used_timestep`, timestamps | Primary key `user_id`; `secret` cast encrypted, `recovery_codes` cast encrypted:array and hidden | cascade from user |
 
 `user_level_assignments.system_id` must match the assigned level's `system_id`; `AccessService` enforces this through `resolveLevels()` and validates that the level is attached to a system before assigning it.
 
@@ -161,7 +162,7 @@ When a model requires another model's foreign key, prefer using its factory in t
 
 ### 4.3 Factory Creation Policy
 
-Do not automatically generate factories for every model. UAC has factories for `System`, `UserLevelModule`, `UserLevel`, `UserLevelPermission`, `UserRole`, and stock `User`. `UserLevelAssignment`, `UserRoleAssignment`, and `AuditLog` have none; create them explicitly in tests. Follow `.ai/rules/factories.md`.
+Do not automatically generate factories for every model. UAC has factories for `System`, `UserLevelModule`, `UserLevel`, `UserLevelPermission`, `UserRole`, and stock `User`. `UserLevelAssignment`, `UserRoleAssignment`, `AuditLog`, and `UserTwoFactorAuthentication` have none; create them explicitly in tests or via `AccessService` / `TwoFactorService`. Follow `.ai/rules/factories.md`.
 
 ---
 
@@ -183,6 +184,7 @@ Laravel protects model attributes against unauthorized mass assignment. If the s
 
 - Stock `App\Models\User` uses Laravel 13 attribute configuration: `#[Fillable(['name', 'email', 'password'])]` and `#[Hidden(['password', 'remember_token'])]`.
 - UAC domain models declare `protected $fillable = [...]` with only attributes the application intentionally writes (e.g. `AccessService` and controllers create assignments and role-level rows with explicit fillable lists).
+- `UserTwoFactorAuthentication` fills only `user_id`, `secret`, `recovery_codes`, `confirmed_at`, and `last_used_timestep`; it hides `secret` and `recovery_codes` and casts them as `encrypted` / `encrypted:array`. Only the 2FA setup/challenge flow and service may write those fields; never log or render decrypted secrets.
 
 Only include attributes the application is intentionally allowed to mass assign. Do not include primary keys, creation timestamps, or update timestamps unless there is a specific, reviewed requirement (hand-allocated `user_level_id` is intentionally fillable because levels are created with explicit IDs).
 
@@ -254,6 +256,8 @@ The following relationships are implemented. The actual repository migrations re
 | User | levelAssignments() | UserLevelAssignment | Has Many | `user_level_assignments.user_id` |
 | User | levels() | UserLevel | Belongs To Many | `user_level_assignments` |
 | User | roleAssignment() | UserRoleAssignment | Has One | `user_role_assignments.user_id` |
+| User | twoFactorAuthentication() | UserTwoFactorAuthentication | Has One | `user_two_factor_authentications.user_id` |
+| UserTwoFactorAuthentication | user() | User | Belongs To | `user_two_factor_authentications.user_id` |
 
 ### Important distinction: hand-ticked levels vs role preset
 
@@ -274,6 +278,7 @@ Hand-ticked levels live in `user_level_assignments`; a role assignment lives in 
 | `SQLSTATE ... ambiguous column name: user_level_id` | Ordering an explicit-key `belongsToMany` query without qualifying the table (`orderBy('user_levels.user_level_id')`) | Query and pivot relation |
 | Relationship returns no records | Incorrect foreign key, pivot configuration, or missing attachment | Models and migrations |
 | Role deletion removes assignments | Cascading foreign-key behavior (`user_role_assignments.role_id`) | Pivot migration; users keep their levels |
+| `DecryptException` reading 2FA record | `APP_KEY` changed or record encrypted with another key | Confirm the environment uses the matching `APP_KEY`; never log decrypted values |
 
 These are diagnostic starting points, not guaranteed explanations. Always inspect the stack trace and relevant source files before changing code.
 

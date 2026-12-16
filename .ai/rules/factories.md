@@ -10,4 +10,4 @@ Start new models with `php artisan make:model` and add `--factory` / `--seed` on
 
 ## Current factories
 - `SystemFactory`, `UserLevelModuleFactory`, `UserLevelFactory`, `UserLevelPermissionFactory`, `UserRoleFactory`, stock `UserFactory`.
-- `UserLevelAssignment`, `UserRoleAssignment`, and `AuditLog` have no factories; create them through `UserLevelAssignment::query()->create()`, `UserRoleAssignment::query()->create()`, or the `AccessService` methods in tests.
+- `UserLevelAssignment`, `UserRoleAssignment`, `AuditLog`, and `UserTwoFactorAuthentication` have no factories; create assignments/audit rows through their query builder or `AccessService` in tests, and create or manage 2FA records through `TwoFactorService` (or explicit query-builder rows with known test secrets).

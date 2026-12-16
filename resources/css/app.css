@@ -5,7 +5,548 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/* Class-based dark mode: the theme bootstrap toggles `.dark` on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/*
+|--------------------------------------------------------------------------
+| Accent themes
+|--------------------------------------------------------------------------
+| Every accent surface in the app is written against the indigo ramp
+| (buttons, links, rings, badges), and Tailwind v4 utilities resolve those
+| classes through var(--color-indigo-*). A theme therefore only remaps that
+| ramp on <html data-accent="…">. "default" is the untouched indigo palette.
+|
+| Red, amber and emerald stay reserved for result/status semantics and are
+| never offered as accents.
+*/
+
+html[data-accent='violet'] {
+    --color-indigo-50: #f5f3ff;
+    --color-indigo-100: #ede9fe;
+    --color-indigo-200: #ddd6fe;
+    --color-indigo-300: #c4b5fd;
+    --color-indigo-400: #a78bfa;
+    --color-indigo-500: #8b5cf6;
+    --color-indigo-600: #7c3aed;
+    --color-indigo-700: #6d28d9;
+    --color-indigo-800: #5b21b6;
+    --color-indigo-900: #4c1d95;
+    --color-indigo-950: #2e1065;
+}
+
+html[data-accent='sky'] {
+    --color-indigo-50: #f0f9ff;
+    --color-indigo-100: #e0f2fe;
+    --color-indigo-200: #bae6fd;
+    --color-indigo-300: #7dd3fc;
+    --color-indigo-400: #38bdf8;
+    --color-indigo-500: #0ea5e9;
+    --color-indigo-600: #0284c7;
+    --color-indigo-700: #0369a1;
+    --color-indigo-800: #075985;
+    --color-indigo-900: #0c4a6e;
+    --color-indigo-950: #082f49;
+}
+
+html[data-accent='teal'] {
+    --color-indigo-50: #f0fdfa;
+    --color-indigo-100: #ccfbf1;
+    --color-indigo-200: #99f6e4;
+    --color-indigo-300: #5eead4;
+    --color-indigo-400: #2dd4bf;
+    --color-indigo-500: #14b8a6;
+    --color-indigo-600: #0d9488;
+    --color-indigo-700: #0f766e;
+    --color-indigo-800: #115e59;
+    --color-indigo-900: #134e4a;
+    --color-indigo-950: #042f2e;
+}
+
+html[data-accent='slate'] {
+    --color-indigo-50: #f8fafc;
+    --color-indigo-100: #f1f5f9;
+    --color-indigo-200: #e2e8f0;
+    --color-indigo-300: #cbd5e1;
+    --color-indigo-400: #94a3b8;
+    --color-indigo-500: #64748b;
+    --color-indigo-600: #475569;
+    --color-indigo-700: #334155;
+    --color-indigo-800: #1e293b;
+    --color-indigo-900: #0f172a;
+    --color-indigo-950: #020617;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Text size scaling
+|--------------------------------------------------------------------------
+| The theme card's font-size sliders write four factors on <html>:
+| --ui-scale, --btn-scale, --input-scale and --table-scale (1 = 100%).
+|
+| "All" scales the root font size, so every rem-based size moves together.
+| The three element sliders remap Tailwind's --text-* variables on buttons,
+| form fields and tables, which keeps each element's own xs/sm/base step
+| intact instead of flattening them to one size.
+*/
+
+html {
+    font-size: calc(100% * var(--ui-scale, 1));
+}
+
+button,
+[role='button'],
+input[type='submit'],
+input[type='button'],
+input[type='reset'] {
+    --text-xs: calc(0.75rem * var(--btn-scale, 1));
+    --text-sm: calc(0.875rem * var(--btn-scale, 1));
+    --text-base: calc(1rem * var(--btn-scale, 1));
+    --text-lg: calc(1.125rem * var(--btn-scale, 1));
+    --text-xl: calc(1.25rem * var(--btn-scale, 1));
+    --text-2xl: calc(1.5rem * var(--btn-scale, 1));
+}
+
+input:not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='range']),
+select,
+textarea {
+    --text-xs: calc(0.75rem * var(--input-scale, 1));
+    --text-sm: calc(0.875rem * var(--input-scale, 1));
+    --text-base: calc(1rem * var(--input-scale, 1));
+    --text-lg: calc(1.125rem * var(--input-scale, 1));
+    --text-xl: calc(1.25rem * var(--input-scale, 1));
+    --text-2xl: calc(1.5rem * var(--input-scale, 1));
+}
+
+table {
+    --text-xs: calc(0.75rem * var(--table-scale, 1));
+    --text-sm: calc(0.875rem * var(--table-scale, 1));
+    --text-base: calc(1rem * var(--table-scale, 1));
+    --text-lg: calc(1.125rem * var(--table-scale, 1));
+    --text-xl: calc(1.25rem * var(--table-scale, 1));
+    --text-2xl: calc(1.5rem * var(--table-scale, 1));
+}
+
+/*
+|--------------------------------------------------------------------------
+| Base refinements
+|--------------------------------------------------------------------------
+*/
+
+/* Edge/Chrome render their own eye icon inside password fields. */
+input::-ms-reveal,
+input::-ms-clear,
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+    display: none;
+    visibility: hidden;
+    height: 0;
+    width: 0;
+}
+
+/* Accent-tinted text selection; follows the selected accent theme. */
+::selection {
+    background-color: color-mix(in srgb, var(--color-indigo-500) 20%, transparent);
+}
+
+html.dark ::selection {
+    background-color: color-mix(in srgb, var(--color-indigo-500) 35%, transparent);
+}
+
+/* Keep browser autofill readable in both themes. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+    -webkit-text-fill-color: rgb(15 23 42);
+    caret-color: rgb(15 23 42);
+    transition: background-color 9999s ease-in-out 0s;
+}
+
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus,
+html.dark input:-webkit-autofill:active {
+    -webkit-text-fill-color: rgb(241 245 249);
+    caret-color: rgb(241 245 249);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Theme floating card
+|--------------------------------------------------------------------------
+| Floating side card for switching light/dark mode, accent colour and text
+| sizes.
+*/
+
+:root {
+    --tc-border: rgb(226 232 240);
+    --tc-surface: #ffffff;
+    --tc-surface-elevated: rgb(248 250 252);
+    --tc-line: rgb(226 232 240);
+    --tc-line-strong: rgb(203 213 225);
+    --tc-text: rgb(15 23 42);
+    --tc-muted: rgb(100 116 139);
+}
+
+html.dark {
+    --tc-border: rgb(51 65 85);
+    --tc-surface: rgb(2 6 23);
+    --tc-surface-elevated: rgb(15 23 42);
+    --tc-line: rgb(30 41 59);
+    --tc-line-strong: rgb(51 65 85);
+    --tc-text: rgb(241 245 249);
+    --tc-muted: rgb(148 163 184);
+}
+
+/* Fixed overlay — does not block the page by default. */
+.theme-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    pointer-events: none;
+}
+
+/* Slide-in container. */
+.theme-card {
+    --theme-handle-width: 2.5rem;
+    --theme-panel-width: min(40vw, 18.5rem);
+    --theme-panel-offset: max(10vh, 1.5rem);
+    position: absolute;
+    right: 0;
+    bottom: var(--theme-panel-offset);
+    display: flex;
+    align-items: center;
+    width: calc(var(--theme-panel-width) + var(--theme-handle-width));
+    overflow: hidden;
+    pointer-events: auto;
+    border-radius: 12px 0 0 12px;
+    transform: translateX(var(--theme-panel-width));
+    transition: transform 0.24s ease;
+}
+
+.theme-panel.is-open .theme-card {
+    transform: translateX(0);
+}
+
+/* Visible handle snapped to the right edge. */
+.theme-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--theme-handle-width);
+    width: var(--theme-handle-width);
+    height: 2.75rem;
+    border: 1px solid var(--tc-border);
+    border-right: 0;
+    border-radius: 12px 0 0 12px;
+    background: var(--tc-surface);
+    color: var(--tc-text);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.theme-handle:hover {
+    background: var(--tc-surface-elevated);
+}
+
+.theme-handle:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: -2px;
+}
+
+.theme-icon-sun {
+    display: block;
+}
+
+.theme-icon-moon {
+    display: none;
+}
+
+html.dark .theme-icon-sun {
+    display: none;
+}
+
+html.dark .theme-icon-moon {
+    display: block;
+}
+
+.theme-card-body {
+    align-self: flex-end;
+    display: grid;
+    gap: 0.85rem;
+    width: var(--theme-panel-width);
+    max-width: calc(100vw - var(--theme-handle-width));
+    max-height: calc(100vh - (var(--theme-panel-offset) * 2));
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding: 1.1rem 1.1rem 1.2rem;
+    border: 1px solid var(--tc-border);
+    border-right: 0;
+    border-radius: 12px 0 0 12px;
+    background: var(--tc-surface-elevated);
+}
+
+.theme-card-body[aria-hidden='true'] {
+    pointer-events: none;
+}
+
+.theme-card-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--tc-text);
+}
+
+.theme-card-hint {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--tc-muted);
+}
+
+.theme-toggle-sun {
+    display: none;
+}
+
+.theme-toggle-moon {
+    display: block;
+}
+
+html.dark .theme-toggle-sun {
+    display: block;
+}
+
+html.dark .theme-toggle-moon {
+    display: none;
+}
+
+.theme-mode-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.45rem;
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--tc-line-strong);
+    border-radius: 8px;
+    background: var(--tc-surface);
+    color: var(--tc-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-mode-button:hover {
+    background: var(--tc-surface-elevated);
+    border-color: var(--tc-border);
+}
+
+.theme-mode-button:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+}
+
+.theme-section-title {
+    margin: 0.15rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tc-muted);
+}
+
+.theme-swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+}
+
+.theme-swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    min-height: 2.2rem;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--tc-line-strong);
+    border-radius: 8px;
+    background: var(--tc-surface);
+    color: var(--tc-text);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-swatch:hover {
+    background: var(--tc-surface-elevated);
+}
+
+.theme-swatch[aria-checked='true'] {
+    border-color: var(--swatch);
+}
+
+.theme-swatch:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+}
+
+.theme-swatch-dot {
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 9999px;
+    background: var(--swatch);
+}
+
+.theme-swatch-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.theme-size-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.theme-size-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+}
+
+.theme-size-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--tc-text);
+}
+
+.theme-size-value {
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--tc-muted);
+}
+
+.theme-size-control {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.theme-size-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.65rem;
+    height: 1.65rem;
+    border: 1px solid var(--tc-line-strong);
+    border-radius: 6px;
+    background: var(--tc-surface);
+    color: var(--tc-text);
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.theme-size-step:hover {
+    background: var(--tc-surface-elevated);
+}
+
+.theme-size-step:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+}
+
+.theme-size-range {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 1.1rem;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.theme-size-range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--tc-line-strong);
+}
+
+.theme-size-range::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-indigo-600);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.theme-size-range::-moz-range-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--tc-line-strong);
+}
+
+.theme-size-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-indigo-600);
+}
+
+.theme-size-range:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+    border-radius: 9999px;
+}
+
+.theme-size-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.15rem;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid var(--tc-line-strong);
+    border-radius: 8px;
+    background: var(--tc-surface);
+    color: var(--tc-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.theme-size-reset:hover {
+    background: var(--tc-surface-elevated);
+}
+
+.theme-size-reset:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-card {
+        transition: none;
+    }
 }

@@ -12,4 +12,5 @@ Test layout mirrors source: `app/Services/Authorization/AccessService.php` maps 
 - Unit tests cover `Allow` bit values and `getPrivilege()`, and `EffectivePermission` allow/deny precedence plus admin bypass.
 - Feature tests seed `UacFoundationSeeder` when testing the reserved levels, the UAC system, or the Home grant, and cover allowed and denied access paths (middleware redirects and flashes) rather than only happy paths.
 - Tests that exercise session revocation must establish a real login session (`POST /login`) or set `auth_established_at` before asserting force-logout behavior; `actingAs` alone does not simulate the session timestamp.
+- Two-factor tests cover RFC 6238 vectors, replay rejection, single-use backup codes, forced setup, the enabled/disabled seam, and pending-session guards via `TwoFactorAuthenticatorTest`, `TwoFactorServiceTest`, `TwoFactorLoginTest`, and `AuthenticationTest`.
 - Run the narrowest relevant test file after each change, then the full suite before declaring done, and run Pint on modified PHP files.

@@ -79,11 +79,14 @@ The actual repository migrations remain authoritative.
 | User | Has level assignments | `levelAssignments(): HasMany` | `user_level_assignments.user_id` |
 | User | Belongs to many levels | `levels(): BelongsToMany` | `user_level_assignments` |
 | User | Has one role assignment | `roleAssignment(): HasOne` | `user_role_assignments.user_id` |
+| User | Has one 2FA record | `twoFactorAuthentication(): HasOne` | `user_two_factor_authentications.user_id` |
+| UserTwoFactorAuthentication | Belongs to user | `user(): BelongsTo` | `user_two_factor_authentications.user_id` |
 
 ### 4.1 Relationship Semantics
 
 - `User::levelAssignments()` and `User::levels()` read hand-ticked grants through `user_level_assignments`; the `levels()` relation exposes `system_id`, `assigned_by`, and timestamps as pivot data.
 - `User::roleAssignment()` reads the role preset attached through `user_role_assignments`; it is a `HasOne` because `user_id` is the primary key of that table.
+- `User::twoFactorAuthentication()` reads the user's optional 2FA record in `user_two_factor_authentications` (also keyed by `user_id`). It is not part of authorization levels; `secret` and `recovery_codes` are encrypted and hidden.
 - `UserRole::users()` and `UserRoleAssignment` represent role-assigned users; they do not replace `user_level_assignments`. Deleting a role removes the role assignment rows but leaves each user's levels intact.
 - `UserLevel::roles()` and `UserRole::levels()` read the role-level pivot `user_role_levels`, which has no timestamps.
 - `UserLevel::system()` and `module()` describe presentation grouping; `UserLevelAssignment::system()` records which system the grant belongs to.
@@ -116,7 +119,13 @@ Do not merge or rename these relationships in ways that obscure their different 
 - `role_id` references `user_roles.role_id`, cascade delete.
 - Timestamps present; `UserRole::users()` exposes them with `withTimestamps()`.
 
-### 5.4 Foreign-Key Deletion Behavior
+### 5.4 user_two_factor_authentications
+
+- `user_id` is the non-incrementing primary key and references `users.id`, cascade delete.
+- `secret` is encrypted (cast `encrypted`) and `recovery_codes` stores encrypted hashed codes (cast `encrypted:array`); both are hidden from serialization.
+- `confirmed_at` and `last_used_timestep` are nullable; there is no factory—use `TwoFactorService::beginSetup()` or an explicit query-builder row in tests.
+
+### 5.5 Foreign-Key Deletion Behavior
 
 Do not change deletion behavior casually. Any future schema correction must use a new migration; never modify an already-applied migration to rewrite database history.
 
@@ -144,8 +153,12 @@ Do not change deletion behavior casually. Any future schema correction must use 
 - `AuditLog` casts `old_values` and `new_values` to arrays and exposes nullable `actor()`.
 
 ### 6.6 User
-- `User` keeps the stock `users` table and attribute configuration; UAC adds only `levelAssignments()`, `levels()`, and `roleAssignment()`.
-- Do not add a `user_levels` CSV column, role column, or UAC profile columns to `users`.
+- `User` keeps the stock `users` table and attribute configuration; UAC adds only `levelAssignments()`, `levels()`, `roleAssignment()`, and `twoFactorAuthentication()`.
+- Do not add a `user_levels` CSV column, role column, 2FA columns, or UAC profile columns to `users`.
+
+### 6.7 UserTwoFactorAuthentication
+- `UserTwoFactorAuthentication` uses non-incrementing `user_id` primary key and belongs to `User`.
+- Secret and recovery-code attributes are encrypted and hidden; access writes go through `TwoFactorService` / the setup flow, not user profile forms.
 
 ## 7. Mass Assignment and Model Attribute Safety
 
@@ -165,6 +178,10 @@ Current tests mirroring source live under:
 - `tests/Feature/Http/PermissionMiddlewareTest.php`
 - `tests/Feature/Http/UserControllerTest.php`
 - `tests/Feature/Http/AccessControllerTest.php`
+- `tests/Unit/Services/Auth/TwoFactorAuthenticatorTest.php`
+- `tests/Feature/Services/Auth/TwoFactorServiceTest.php`
+- `tests/Feature/Auth/TwoFactorLoginTest.php`
+- `tests/Feature/Auth/AuthenticationTest.php`
 
 Relationship assertions should verify the related model, correct foreign key or pivot table, required pivot metadata, reverse relationships, and role/level separation. Run the narrowest test file after each change and the full suite before declaring done.
 
@@ -228,7 +245,7 @@ Do not add other domain models as part of relationship cleanup without separate 
 | Role presets and propagation | Implemented through `user_roles`/`user_role_levels`/`user_role_assignments` and `AccessService` |
 | Audit logging | Implemented through `audit_logs` rows written inside service transactions |
 | Force logout | Implemented through remember-token rotation, cache revocation stamp, and session purge |
-| Two-factor authentication | Disabled seam via `config('uac.two_factor.enabled')`; fails closed when enabled |
+| Two-factor authentication | Implemented TOTP (RFC 6238 SHA-1, 6 digits, 30s, ±1 window) with replay guard, encrypted secret storage, single-use hashed backup codes, forced setup, and pending-session challenge/setup controllers; disabled by default via `UAC_TWO_FACTOR_ENABLED` |
 | API/SPA authentication | Not part of UAC |
 | Org-chain / reporting hierarchy | Not part of UAC |
 
@@ -239,7 +256,7 @@ Do not silently resolve deferred decisions in code.
 - [ ] Read `.ai/rules/index.md` and all applicable rule files.
 - [ ] Read the Eloquent relationship and model-exception guide.
 - [ ] Inspected actual model files and applied migrations.
-- [ ] Verified System, UserLevelModule, UserLevel, UserLevelPermission, UserLevelAssignment, UserRole, UserRoleAssignment, AuditLog, and User relationships.
+- [ ] Verified System, UserLevelModule, UserLevel, UserLevelPermission, UserLevelAssignment, UserRole, UserRoleAssignment, UserTwoFactorAuthentication, AuditLog, and User relationships.
 - [ ] Verified required pivot fields and timestamps (no timestamps on `user_role_levels`).
 - [ ] Reviewed mass-assignment safety.
 - [ ] Reviewed relationship test coverage.

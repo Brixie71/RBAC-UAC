@@ -287,6 +287,11 @@ This section records the current UAC design.
 | `user_level_assignments pair` | One assignment per level | `$table->unique(['user_id', 'user_level_id']);` |
 | `user_role_assignments.user_id` | Primary key / user reference | `$table->foreignId('user_id')->primary()->constrained('users')->cascadeOnDelete();` |
 | `user_role_assignments.role_id` | Role reference | `$table->unsignedBigInteger('role_id');` FK cascade delete |
+| `user_two_factor_authentications.user_id` | Primary key / user reference | `$table->foreignId('user_id')->primary()->constrained('users')->cascadeOnDelete();` |
+| `user_two_factor_authentications.secret` | Encrypted TOTP secret | `$table->text('secret');` — cast `encrypted` |
+| `user_two_factor_authentications.recovery_codes` | Encrypted hashed recovery codes | `$table->text('recovery_codes');` — cast `encrypted:array` |
+| `user_two_factor_authentications.confirmed_at` | Setup confirmation time | `$table->timestamp('confirmed_at')->nullable();` |
+| `user_two_factor_authentications.last_used_timestep` | TOTP replay guard | `$table->unsignedBigInteger('last_used_timestep')->nullable();` |
 | `audit_logs` | Audit trail | actor `user_id` nullable null on delete, `action`, `subject_type`, `subject_id`, `description`, JSON `old_values`/`new_values`, timestamps, indexes on `action` and subject pair |
 
 ### UAC invariants
@@ -295,6 +300,7 @@ This section records the current UAC design.
 - A user always retains level `-2`; saving hand-ticked levels keeps `-2` and detaches any role assignment.
 - Level `-1` bypasses permission checks globally; the ADMIN bit on a table grants admin only on that table.
 - Deny bits override allow bits across all assigned levels: `(allow & ~deny) & 2047`.
+- Two-factor secrets and hashed recovery codes live in `user_two_factor_authentications`, never on `users`; TOTP uses RFC 6238 SHA-1 (6 digits, 30s, ±1 window), replay is rejected with `last_used_timestep`, and backup codes are single-use.
 - Roles are presets: `user_role_levels` defines the preset; assigned users receive the same levels, and changed users are force-logged-out on their next request.
 - Stock `users` is never reshaped with UAC-specific columns.
 - Do not invent requirements or silently add tables, columns, permissions, or levels.

@@ -39,6 +39,13 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull(session('auth_established_at'));
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'action' => 'auth.login',
+            'subject_type' => User::class,
+            'subject_id' => $user->id,
+            'description' => 'Signed in',
+        ]);
     }
 
     public function test_invalid_credentials_are_rejected(): void
@@ -54,21 +61,19 @@ class AuthenticationTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->assertGuest();
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'auth.login']);
     }
 
-    public function test_two_factor_seam_fails_closed_while_enabled_without_implementation(): void
+    public function test_two_factor_enabled_requires_second_factor_before_authentication(): void
     {
         config(['uac.two_factor.enabled' => true]);
 
-        $user = User::factory()->create(['password' => Hash::make('password')]);
+        $user = $this->makeUserWithLevels([UserLevel::DEFAULT_ID]);
 
-        $this->from(route('login'))
-            ->post(route('login.store'), [
-                'email' => $user->email,
-                'password' => 'password',
-            ])
-            ->assertRedirect(route('login'))
-            ->assertSessionHasErrors('email');
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('two-factor.setup'));
 
         $this->assertGuest();
     }
@@ -82,6 +87,13 @@ class AuthenticationTest extends TestCase
             ->assertRedirect(route('login'));
 
         $this->assertGuest();
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $user->id,
+            'action' => 'auth.logout',
+            'subject_type' => User::class,
+            'subject_id' => $user->id,
+            'description' => 'Signed out',
+        ]);
     }
 
     /**

@@ -54,4 +54,12 @@ class User extends Authenticatable
     {
         return $this->hasOne(UserRoleAssignment::class, 'user_id');
     }
+
+    /**
+     * @return HasOne<UserTwoFactorAuthentication, $this>
+     */
+    public function twoFactorAuthentication(): HasOne
+    {
+        return $this->hasOne(UserTwoFactorAuthentication::class, 'user_id');
+    }
 }

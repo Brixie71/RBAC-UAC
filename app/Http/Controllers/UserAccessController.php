@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Services\Authorization\AccessMatrix;
 use App\Services\Authorization\AccessService;
+use App\Services\Authorization\Allow;
+use App\Services\Authorization\PermissionResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,29 +17,32 @@ class UserAccessController extends Controller
     public function __construct(
         private readonly AccessService $access,
         private readonly AccessMatrix $matrix,
+        private readonly PermissionResolver $permissions,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $users = User::query()
-            ->with(['levels', 'roleAssignment.role'])
-            ->orderBy('name')
-            ->orderBy('id')
-            ->paginate(20);
+        $actor = $request->user();
 
         return view('access.users.index', [
-            'users' => $users,
+            'users' => User::query()->orderBy('name')->orderBy('id')->get(),
+            'canAddUsers' => $actor instanceof User && $this->permissions->allows($actor, 'users', Allow::ADD),
         ]);
     }
 
-    public function edit(User $user): View
+    public function edit(Request $request, User $user): View
     {
         $user->load(['levels', 'roleAssignment.role']);
+        $actor = $request->user();
 
         return view('access.users.edit', [
             'user' => $user,
+            'users' => User::query()->orderBy('name')->orderBy('id')->get(),
             'matrix' => $this->matrix->build($user->levels->pluck('user_level_id')->all()),
             'roles' => UserRole::query()->orderBy('role_name')->get(),
+            'isAdministrator' => $this->permissions->holdsAdminLevel($user),
+            'actorIsAdmin' => $actor instanceof User && $this->permissions->holdsAdminLevel($actor),
+            'canAddUsers' => $actor instanceof User && $this->permissions->allows($actor, 'users', Allow::ADD),
         ]);
     }
 

@@ -99,7 +99,7 @@ All of the following, or the task is not done:
 - Do not modify: `vendor/**`, `node_modules/**`, `composer.lock`, `package-lock.json`, `.env` (never print its contents).
 - Never print `.env` or secrets. Never add a config-level break-glass account.
 - Git discipline: never stage, commit, push, merge, rebase, reset, clean, or stash without explicit user authorization. Read-only git (`status`, `diff`, `log`) is fine. This project may not be a Git repository.
-- Two-factor authentication is a disabled seam (`UAC_TWO_FACTOR_ENABLED`, default false); when enabled without a challenge flow, login must fail closed.
+- Two-factor authentication is controlled by `UAC_TWO_FACTOR_ENABLED` (default false), `UAC_TWO_FACTOR_FORCED` (default true), and `UAC_TWO_FACTOR_ISSUER`. When enabled, confirmed users complete a TOTP or single-use backup-code challenge before authentication; forced mode sends unconfigured users to setup. Secrets and hashed recovery codes live encrypted in `user_two_factor_authentications`, never in `users`.
 
 ### Context to load
 
@@ -116,4 +116,5 @@ All of the following, or the task is not done:
 - `systems.level_permissions` is a legacy dead column and is not read.
 - Presentation code must not hardcode level IDs; gate through permission checks against `{system_code}`-prefixed table keys.
 - User credential revocation is the force-logout flow (remember token rotation, cache stamp, session purge, middleware logout on next request); reuse `ForceLogout` and `EnsureSessionNotRevoked`, do not duplicate.
+- 2FA is implemented behind `config('uac.two_factor.enabled')` (default false): `TwoFactorAuthenticator` (RFC 6238 SHA-1, 6 digits, 30s period, ±1 window), `TwoFactorService` (encrypted secret, hashed single-use backup codes, replay guard via `last_used_timestep`), `PendingTwoFactorLogin` (session key `two_factor_login`), challenge/setup controllers, and public `/two-factor/*` routes. Never authenticate before the second factor passes; complete login through `PendingTwoFactorLogin::complete()`.
 - Authorization entry points: `AccessService` (`saveUserAccess`, `saveRoleAccess`, `applyRolePreset`, `sortLevelIds`), `PermissionResolver` (`forTable`, `allows`, `isAdmin`, `holdsAdminLevel`), `EffectivePermission`, `Allow`, `ForceLogout`, `EnsureSessionNotRevoked`, `PermissionMiddleware`.

@@ -19,14 +19,22 @@ return [
     | Two-Factor Authentication
     |--------------------------------------------------------------------------
     |
-    | Two-factor authentication is included in the architecture but disabled
-    | until an authenticator implementation is approved. When enabled without
-    | a configured challenge, login fails closed.
+    | Two-factor authentication uses TOTP (RFC 6238) with single-use
+    | recovery codes. It is disabled by default. When enabled, users with a
+    | confirmed authenticator must pass the challenge before login completes;
+    | forced mode routes users without a confirmed authenticator to setup.
     |
     */
 
     'two_factor' => [
         'enabled' => (bool) env('UAC_TWO_FACTOR_ENABLED', false),
+        'forced' => (bool) env('UAC_TWO_FACTOR_FORCED', true),
+        'issuer' => env('UAC_TWO_FACTOR_ISSUER', env('APP_NAME', 'UAC')),
+        'code_length' => 6,
+        'period' => 30,
+        'window' => 1,
+        'backup_code_count' => 10,
+        'backup_code_length' => 8,
     ],
 
 ];

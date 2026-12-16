@@ -19,6 +19,7 @@ class LayoutComposer
             'users' => $user !== null && $this->permissions->allows($user, 'users', Allow::LIST),
             'user_access' => $user !== null && $this->permissions->allows($user, 'UserAccess.php', Allow::LIST),
             'role_access' => $user !== null && $this->permissions->allows($user, 'RoleAccess.php', Allow::LIST),
+            'audit_logs' => $user !== null && $this->permissions->allows($user, 'AuditLogs.php', Allow::LIST),
         ]);
     }
 }

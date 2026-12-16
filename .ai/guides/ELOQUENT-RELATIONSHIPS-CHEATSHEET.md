@@ -28,7 +28,7 @@ public function roleAssignment(): HasOne
 }
 ```
 
-Use cases: User → UserRoleAssignment (at most one role per user).
+Use cases: User → UserRoleAssignment (at most one role per user); User → UserTwoFactorAuthentication (at most one 2FA record per user).
 
 ### `hasMany()` — One-to-Many
 The related table contains a foreign key referencing the current model.
@@ -88,7 +88,7 @@ Pivot table conventions:
 
 UAC pivots:
 - `user_role_levels` holds `(role_id, user_level_id)` with a composite primary key and no timestamps; `UserLevel::roles()` and `UserRole::levels()` specify the explicit pivot keys and must not call `withTimestamps()`.
-- `user_role_assignments` holds one role per user keyed by `user_id` with timestamps; `UserRole::users()` uses `withTimestamps()`. There is no `belongsToMany` back-relation on `User`; the user side is `User::roleAssignment(): HasOne`.
+- `user_role_assignments` holds one role per user keyed by `user_id` with timestamps; `UserRole::users()` uses `withTimestamps()`. There is no `belongsToMany` back-relation on `User`; the user side is `User::roleAssignment(): HasOne`. `user_two_factor_authentications` is keyed by `user_id` (cascade on user deletion) with no timestamps requirement beyond model timestamps; the user side is `User::twoFactorAuthentication(): HasOne`.
 - `user_level_assignments` holds normalized grants with extra pivot columns (`system_id`, `assigned_by`, timestamps); `User::levels()` exposes them through `withPivot(['system_id', 'assigned_by', 'created_at', 'updated_at'])`.
 
 For pivot attributes in Eloquent, use `withPivot()`; use `withTimestamps()` only when the pivot has timestamp columns.
@@ -135,6 +135,8 @@ Confirm actual foreign keys and cardinality in the migrations before implementat
 | User | levelAssignments | UserLevelAssignment | hasMany | `user_level_assignments.user_id` |
 | User | levels | UserLevel | belongsToMany | `user_level_assignments` |
 | User | roleAssignment | UserRoleAssignment | hasOne | `user_role_assignments.user_id` |
+| User | twoFactorAuthentication | UserTwoFactorAuthentication | hasOne | `user_two_factor_authentications.user_id` |
+| UserTwoFactorAuthentication | user | User | belongsTo | `user_two_factor_authentications.user_id` |
 
 **Cautions:** `user_role_levels` has no timestamps; do not call `withTimestamps()`. `UserRole::users()` reads the `user_role_assignments` table, not `user_level_assignments`. Deleting a user cascades their assignments; deleting a role cascades role-level pivot rows and role assignments, leaving users' levels intact.
 

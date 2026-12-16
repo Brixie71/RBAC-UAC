@@ -16,6 +16,7 @@ The approved UAC domain includes these models only:
 - UserLevelAssignment (`user_level_assignments`, PK `assignment_id`)
 - UserRole (`user_roles`, PK `role_id`)
 - UserRoleAssignment (`user_role_assignments`, PK `user_id`, non-incrementing)
+- UserTwoFactorAuthentication (`user_two_factor_authentications`, PK `user_id`, non-incrementing)
 - AuditLog (`audit_logs`)
 - Stock `App\Models\User` (Laravel's `users` table, unchanged columns)
 
@@ -27,8 +28,9 @@ Do not introduce additional authorization models, tables, relationships, or auth
 - User grants are normalized-only through `user_level_assignments`; there is no `users.user_levels` CSV cache column and no trigger to keep one in sync. Do not add either.
 
 ## User model
-- `User` uses Laravel 13 attribute configuration (`#[Fillable(['name', 'email', 'password'])]`, `#[Hidden(['password', 'remember_token'])]`) plus `casts()`, stock from the Laravel skeleton. Do not add UAC-specific columns to `users`; add relationships to UAC tables instead (`levelAssignments()`, `levels()`, `roleAssignment()`).
+- `User` uses Laravel 13 attribute configuration (`#[Fillable(['name', 'email', 'password'])]`, `#[Hidden(['password', 'remember_token'])]`) plus `casts()`, stock from the Laravel skeleton. Do not add UAC-specific columns to `users`; add relationships to UAC tables instead (`levelAssignments()`, `levels()`, `roleAssignment()`, `twoFactorAuthentication()`).
 - `User` must keep `HasFactory` and `Notifiable`.
+- `UserTwoFactorAuthentication` sets `$table = 'user_two_factor_authentications'`, non-incrementing key `user_id`, hides `secret` and `recovery_codes`, casts `secret` as `encrypted`, `recovery_codes` as `encrypted:array`, `confirmed_at` as datetime, and belongs to `User`. Do not expose or log decrypted secrets or plaintext recovery codes.
 
 ## Mass assignment and relationship conventions
 - UAC models declare `$table`, `$primaryKey`, `$fillable`, and `casts()` explicitly; keep attributes out of `$fillable` unless application writes intentionally assign them. Never use `Model::unguard()` or global mass-assignment disabling.
