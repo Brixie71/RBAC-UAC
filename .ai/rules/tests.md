@@ -1,0 +1,15 @@
+---
+paths:
+  - 'tests/**/*.php'
+---
+
+# Tests
+
+## Test naming, layout, and defaults per testing-best-practices
+Test layout mirrors source: `app/Services/Authorization/AccessService.php` maps to `tests/Feature/Services/Authorization/AccessServiceTest.php`; authorization value objects are unit tests under `tests/Unit/Services/Authorization/`; HTTP/controller/middleware tests land in `tests/Feature/Http/` and `tests/Feature/Auth/`. Name `test_` methods as specifications stating result and condition, e.g. `test_deny_bit_from_any_level_removes_bits_granted_by_another_level()`, `test_last_administrator_cannot_be_deleted()`. Feature tests extend the project `Tests\TestCase` and use `RefreshDatabase` when the database is involved; true unit tests extend `PHPUnit\Framework\TestCase` and do not boot the app. Do not mock the database — use factories plus a migrated database. Use the `#[Group]` attribute only for run selection/skip, never for file structure.
+
+## UAC-specific expectations
+- Unit tests cover `Allow` bit values and `getPrivilege()`, and `EffectivePermission` allow/deny precedence plus admin bypass.
+- Feature tests seed `UacFoundationSeeder` when testing the reserved levels, the UAC system, or the Home grant, and cover allowed and denied access paths (middleware redirects and flashes) rather than only happy paths.
+- Tests that exercise session revocation must establish a real login session (`POST /login`) or set `auth_established_at` before asserting force-logout behavior; `actingAs` alone does not simulate the session timestamp.
+- Run the narrowest relevant test file after each change, then the full suite before declaring done, and run Pint on modified PHP files.

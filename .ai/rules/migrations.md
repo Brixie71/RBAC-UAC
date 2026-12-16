@@ -1,0 +1,17 @@
+---
+paths:
+  - 'database/migrations/*.php'
+---
+
+# Migrations
+
+## PostgreSQL target with MVP-simple schema design
+The target database is PostgreSQL (pgsql); SQLite stays a local/test convenience for now. Migrations must use portable / Postgres-compatible syntax. Follow conventional Laravel column patterns: plural snake_case tables, timestamps, casts, pivot tables named with their table conventions, explicit foreign keys with deliberate deletion behavior. Do not mandate UUIDs, JSONB, full-text/tsvector indexes, or composite indexes beyond needed unique keys; add any of these only when a concrete requirement exists and note the requirement in the migration review. Never edit a deployed migration; add a new one via `php artisan make:migration`.
+
+## UAC schema conventions
+- `systems` (`system_id` PK, unique `system_code`) is the system registry; `user_level_module` (`module_id` PK) optionally groups levels; `user_levels` uses hand-allocated integer `user_level_id` primary keys (no auto-increment) with reserved `-2` Default and `-1` Administrator.
+- `user_level_permissions` maps `user_level_id` to `table_name` (string, `{CODE}table` convention) and an integer `permission` bitmask; unique `(user_level_id, table_name)`. The permission column is a signed integer because DENY uses bit 2048 and future bits must fit.
+- `user_level_assignments` stores normalized grants with unique `(user_id, user_level_id)` and cascade deletes from `users`, `systems`, and `user_levels`; `assigned_by` nulls on user deletion.
+- `user_roles` holds role presets; `user_role_levels` is the role-level pivot with primary key `(role_id, user_level_id)` and cascade deletes; `user_role_assignments` stores at most one role per user (`user_id` primary key, cascade on user and role deletion).
+- `audit_logs` stores actor `user_id` (nullable, null on delete), action, polymorphic subject type/id, description, and JSON old/new values. No foreign key on `users` for subjects so audit history survives user deletion.
+- The stock `users` table stays unchanged; do not add UAC profile columns (`username`, `is_active`, `is_deleted`, `backend_access`, `role_id`, `reports_to_user_id`) to it.
