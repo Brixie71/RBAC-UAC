@@ -10,4 +10,5 @@ Start new models with `php artisan make:model` and add `--factory` / `--seed` on
 
 ## Current factories
 - `SystemFactory`, `UserLevelModuleFactory`, `UserLevelFactory`, `UserLevelPermissionFactory`, `UserRoleFactory`, stock `UserFactory`.
-- `UserLevelAssignment`, `UserRoleAssignment`, `AuditLog`, and `UserTwoFactorAuthentication` have no factories; create assignments/audit rows through their query builder or `AccessService` in tests, and create or manage 2FA records through `TwoFactorService` (or explicit query-builder rows with known test secrets).
+- Notification factories: `NotificationDeliveryFactory` (default delivered; states `failed()`, `suppressed()`), `NotificationDeliveryRetryFactory` (default failed; states `pending()`, `delivered()`), `UserNotificationFactory` (default unread; state `read()`). Use these states in tests rather than hand-setting statuses.
+- `UserLevelAssignment`, `UserRoleAssignment`, `AuditLog`, `UserNotificationPreference`, and `UserTwoFactorAuthentication` have no factories; create assignments/audit/preference rows through their query builder or services in tests, and create or manage 2FA records through `TwoFactorService` (or explicit query-builder rows with known test secrets).

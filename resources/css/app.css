@@ -550,3 +550,59 @@ html.dark .theme-toggle-moon {
         transition: none;
     }
 }
+
+/*
+|--------------------------------------------------------------------------
+| Notification toast
+|--------------------------------------------------------------------------
+| Slides down from the top centre, its bar drains for five seconds, then it
+| slides away. notifications.js toggles data-closing.
+*/
+
+@keyframes notification-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-1.25rem) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes notification-toast-out {
+    to {
+        opacity: 0;
+        transform: translateY(-0.75rem) scale(0.98);
+    }
+}
+
+@keyframes notification-toast-progress {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+.notification-toast {
+    animation: notification-toast-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.notification-toast[data-closing='true'] {
+    animation: notification-toast-out 0.2s ease-in forwards;
+}
+
+.notification-toast-progress {
+    transform-origin: left center;
+    animation: notification-toast-progress 5s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notification-toast,
+    .notification-toast[data-closing='true'],
+    .notification-toast-progress {
+        animation: none;
+    }
+}

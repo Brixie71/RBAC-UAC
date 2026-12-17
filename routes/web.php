@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Auth\TwoFactorSetupController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationDeliveryHistoryController;
+use App\Http\Controllers\NotificationInboxController;
+use App\Http\Controllers\NotificationSettingsController;
 use App\Http\Controllers\RoleAccessController;
 use App\Http\Controllers\UserAccessController;
 use App\Http\Controllers\UserController;
@@ -20,6 +24,16 @@ Route::post('/two-factor/cancel', [TwoFactorSetupController::class, 'cancel'])->
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+// Personal notification inbox and preferences: available to every signed-in
+// user, so they intentionally sit outside the table-permission middleware.
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function (): void {
+    Route::get('feed', [NotificationInboxController::class, 'feed'])->name('feed');
+    Route::post('read-all', [NotificationInboxController::class, 'readAll'])->name('read-all');
+    Route::post('{notification}/read', [NotificationInboxController::class, 'read'])->name('read');
+    Route::get('settings', [NotificationSettingsController::class, 'index'])->name('settings');
+    Route::patch('preferences', [NotificationSettingsController::class, 'updatePreferences'])->name('preferences.update');
+});
 
 Route::middleware(['auth', 'permission'])->group(function (): void {
     Route::get('/', HomeController::class)->name('view.Home.php');
@@ -44,4 +58,9 @@ Route::middleware(['auth', 'permission'])->group(function (): void {
     Route::put('/access/roles/{role}/access', [RoleAccessController::class, 'saveAccess'])->name('apply.RoleAccess.php');
 
     Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('list.AuditLogs.php');
+
+    Route::get('/notifications/deliveries', [NotificationDeliveryHistoryController::class, 'index'])->name('list.Notifications.php');
+    Route::post('/notifications/deliveries/{delivery}/retry', [NotificationDeliveryHistoryController::class, 'retry'])->name('admin.Notifications.php');
+    Route::get('/notifications/announcements', [AnnouncementController::class, 'index'])->name('add.Notifications.php');
+    Route::post('/notifications/announcements', [AnnouncementController::class, 'store'])->name('create.Notifications.php');
 });

@@ -62,4 +62,28 @@ class User extends Authenticatable
     {
         return $this->hasOne(UserTwoFactorAuthentication::class, 'user_id');
     }
+
+    /**
+     * @return HasMany<UserNotification, $this>
+     */
+    public function userNotifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<NotificationDelivery, $this>
+     */
+    public function notificationDeliveries(): HasMany
+    {
+        return $this->hasMany(NotificationDelivery::class, 'user_id');
+    }
+
+    /**
+     * @return HasOne<UserNotificationPreference, $this>
+     */
+    public function notificationPreference(): HasOne
+    {
+        return $this->hasOne(UserNotificationPreference::class, 'user_id');
+    }
 }

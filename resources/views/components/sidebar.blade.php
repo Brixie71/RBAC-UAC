@@ -52,6 +52,26 @@
         ];
     }
 
+    if ($nav['notifications'] ?? false) {
+        $items[] = [
+            'label' => 'Notifications',
+            'route' => 'list.Notifications.php',
+            'active' => request()->routeIs(['list.Notifications.php', 'admin.Notifications.php']),
+            'icon' => 'M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0',
+            'children' => [],
+        ];
+    }
+
+    if ($nav['notification_announcements'] ?? false) {
+        $items[] = [
+            'label' => 'Announcements',
+            'route' => 'add.Notifications.php',
+            'active' => request()->routeIs(['add.Notifications.php', 'create.Notifications.php']),
+            'icon' => 'M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.74c.706 0 1.404-.03 2.091-.09M10.34 15.84l1.26 4.41a.75.75 0 01-.72.96h-1.8a.75.75 0 01-.72-.53l-1.2-4.2M10.34 15.84c2.4-.2 4.75-.68 7.01-1.42a.75.75 0 00.52-.66v-6.52a.75.75 0 00-.52-.66 24.5 24.5 0 00-7.01-1.42m0 10.68V5.16m7.53 2.24h.22a2.25 2.25 0 010 4.5h-.22',
+            'children' => [],
+        ];
+    }
+
     if ($nav['audit_logs'] ?? false) {
         $items[] = [
             'label' => 'Audit Logs',

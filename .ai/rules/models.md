@@ -17,10 +17,21 @@ The approved UAC domain includes these models only:
 - UserRole (`user_roles`, PK `role_id`)
 - UserRoleAssignment (`user_role_assignments`, PK `user_id`, non-incrementing)
 - UserTwoFactorAuthentication (`user_two_factor_authentications`, PK `user_id`, non-incrementing)
+- NotificationDelivery (`notification_deliveries`)
+- NotificationDeliveryRetry (`notification_delivery_retries`)
+- UserNotificationPreference (`user_notification_preferences`)
+- UserNotification (`user_notifications`)
 - AuditLog (`audit_logs`)
 - Stock `App\Models\User` (Laravel's `users` table, unchanged columns)
 
-Do not introduce additional authorization models, tables, relationships, or authorization layers unless explicitly approved in a separate review. `systems.level_permissions` is a legacy column and is not read by application code.
+Do not introduce additional authorization or notification models, tables, relationships, or layers unless explicitly approved in a separate review. `systems.level_permissions` is a legacy column and is not read by application code.
+
+## Notification models
+- `NotificationDelivery` is append-only: `booted()` throws `LogicException` on update or delete. It records delivered, failed, or suppressed outcomes with `failure_code`, sanitized `failure_message`, safe `user_message`, JSON `context`, and `delivered_at`; `effectiveStatus()` derives the latest retry outcome without mutating the original row. `user_id` nulls on user deletion.
+- `NotificationDeliveryRetry` has one row per `(notification_delivery_id, attempt_number)`; only a `pending` row may be finalized once (pending to delivered/failed), and finalized rows cannot be updated or deleted (also `LogicException` in `booted()`).
+- `UserNotificationPreference` stores per-user optional category switches (`system_announcements_enabled`, default true, unique `user_id`). Security/account notifications are mandatory and have no stored preference.
+- `UserNotification` is the recipient inbox feed row (`type`, `title`, `body`, `url`, JSON `data`, nullable `read_at`); `markAsRead()` preserves the first read timestamp, scopes `unread()`/`read()` exist, and `user_id` cascades on user deletion.
+- `User` adds `userNotifications()`, `notificationDeliveries()`, and `notificationPreference()` relationships.
 
 ## Reserved levels and normalized assignments
 - `-2` Default is always retained on users and roles by `AccessService`; it carries the seeded `{UAC}Home.php` grant 1407 (`ALL & ~PUSH & ~IMPORT`).

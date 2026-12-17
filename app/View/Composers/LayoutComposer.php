@@ -20,6 +20,8 @@ class LayoutComposer
             'user_access' => $user !== null && $this->permissions->allows($user, 'UserAccess.php', Allow::LIST),
             'role_access' => $user !== null && $this->permissions->allows($user, 'RoleAccess.php', Allow::LIST),
             'audit_logs' => $user !== null && $this->permissions->allows($user, 'AuditLogs.php', Allow::LIST),
+            'notifications' => $user !== null && $this->permissions->allows($user, 'Notifications.php', Allow::LIST),
+            'notification_announcements' => $user !== null && $this->permissions->allows($user, 'Notifications.php', Allow::ADD),
         ]);
     }
 }

@@ -1,0 +1,238 @@
+<?php
+
+namespace Tests\Feature\Http;
+
+use App\Mail\SystemAnnouncementMailable;
+use App\Models\AuditLog;
+use App\Models\NotificationDelivery;
+use App\Models\System;
+use App\Models\User;
+use App\Models\UserLevel;
+use App\Models\UserLevelAssignment;
+use App\Models\UserNotification;
+use App\Models\UserNotificationPreference;
+use Database\Seeders\UacFoundationSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use RuntimeException;
+use Tests\TestCase;
+
+class AnnouncementControllerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(UacFoundationSeeder::class);
+        $this->admin = $this->makeAdmin();
+        Mail::fake();
+    }
+
+    public function test_the_page_shows_the_recipient_count(): void
+    {
+        User::factory()->count(2)->create();
+
+        $this->actingAs($this->admin)
+            ->get(route('add.Notifications.php'))
+            ->assertOk()
+            ->assertSee('Send a system announcement')
+            ->assertSee('3 accounts');
+    }
+
+    public function test_a_user_without_the_add_permission_is_redirected(): void
+    {
+        $actor = User::factory()->create();
+        $this->assign($actor, UserLevel::DEFAULT_ID);
+
+        $this->actingAs($actor)
+            ->get(route('add.Notifications.php'))
+            ->assertRedirect(route('view.Home.php'))
+            ->assertSessionHas('error', 'You do not have permission to access this page.');
+    }
+
+    public function test_an_administrator_can_send_to_every_account(): void
+    {
+        $first = User::factory()->create(['email' => 'first@example.test']);
+        $second = User::factory()->create(['email' => 'second@example.test']);
+
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), [
+                'subject' => 'Saturday maintenance',
+                'body' => "UAC is read-only from 22:00 to 23:00.\nPlan accordingly.",
+            ])
+            ->assertRedirect(route('add.Notifications.php'))
+            ->assertSessionHas('status');
+
+        Mail::assertSent(SystemAnnouncementMailable::class, 3);
+        Mail::assertSent(
+            SystemAnnouncementMailable::class,
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($first->email)
+                && $mail->announcementSubject === 'Saturday maintenance'
+                && str_contains($mail->render(), 'UAC is read-only from 22:00 to 23:00.'),
+        );
+        Mail::assertSent(
+            SystemAnnouncementMailable::class,
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($second->email),
+        );
+
+        $this->assertSame(
+            3,
+            NotificationDelivery::query()
+                ->where('notification_type', 'system_announcement')
+                ->where('status', NotificationDelivery::STATUS_DELIVERED)
+                ->count(),
+        );
+        $this->assertSame(
+            3,
+            UserNotification::query()->where('title', 'Saturday maintenance')->count(),
+        );
+
+        $entry = AuditLog::query()->where('action', 'announcement.sent')->sole();
+
+        $this->assertSame('Saturday maintenance', $entry->new_values['subject']);
+        $this->assertSame(3, $entry->new_values['recipients']);
+        $this->assertArrayNotHasKey('body', $entry->new_values);
+    }
+
+    public function test_a_recipient_who_disabled_announcements_is_suppressed_not_emailed(): void
+    {
+        $optedOut = User::factory()->create(['email' => 'opted-out@example.test']);
+
+        UserNotificationPreference::query()->create([
+            'user_id' => $optedOut->getKey(),
+            'system_announcements_enabled' => false,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), [
+                'subject' => 'Release v2',
+                'body' => 'The access console has been refreshed.',
+            ])
+            ->assertRedirect(route('add.Notifications.php'));
+
+        Mail::assertSent(SystemAnnouncementMailable::class, 1);
+        Mail::assertNotSent(
+            SystemAnnouncementMailable::class,
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($optedOut->email),
+        );
+
+        $this->assertDatabaseHas('notification_deliveries', [
+            'user_id' => $optedOut->getKey(),
+            'notification_type' => 'system_announcement',
+            'status' => NotificationDelivery::STATUS_SUPPRESSED,
+            'suppression_reason' => NotificationDelivery::SUPPRESSION_REASON_PREFERENCE_DISABLED,
+            'failure_code' => null,
+            'failure_message' => null,
+        ]);
+        $this->assertDatabaseMissing('user_notifications', [
+            'user_id' => $optedOut->getKey(),
+        ]);
+    }
+
+    public function test_a_mail_failure_is_recorded_without_rolling_back_the_send(): void
+    {
+        Mail::shouldReceive('to')
+            ->once()
+            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
+
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), [
+                'subject' => 'Release v2',
+                'body' => 'The access console has been refreshed.',
+            ])
+            ->assertRedirect(route('add.Notifications.php'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseHas('notification_deliveries', [
+            'user_id' => $this->admin->getKey(),
+            'notification_type' => 'system_announcement',
+            'status' => NotificationDelivery::STATUS_FAILED,
+            'failure_code' => 'delivery_failed',
+        ]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'announcement.sent']);
+    }
+
+    public function test_subject_and_body_are_required(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), ['subject' => '', 'body' => ''])
+            ->assertSessionHasErrors(['subject', 'body']);
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_recent_announcement_deliveries_are_listed(): void
+    {
+        NotificationDelivery::query()->create([
+            'user_id' => $this->admin->getKey(),
+            'recipient_email' => $this->admin->email,
+            'notification_type' => 'system_announcement',
+            'status' => NotificationDelivery::STATUS_DELIVERED,
+            'delivered_at' => now(),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('add.Notifications.php'))
+            ->assertOk()
+            ->assertSee($this->admin->email)
+            ->assertSee('Delivered');
+    }
+
+    public function test_the_announcement_email_ships_html_and_plain_text_parts(): void
+    {
+        $mail = new SystemAnnouncementMailable('Release v2', 'The access console has been refreshed.');
+        $mail->build();
+
+        $this->assertSame('mail.announcement.system', $mail->view);
+        $this->assertSame('mail.announcement.system-text', $mail->textView);
+    }
+
+    public function test_the_html_part_renders_paragraphs_links_and_the_footer(): void
+    {
+        $html = (new SystemAnnouncementMailable(
+            'Scheduled maintenance',
+            "UAC is read-only from 22:00 to 23:00.\nPlan accordingly.\n\nTrack progress at https://status.example.test.",
+        ))->render();
+
+        $this->assertStringContainsString('Scheduled maintenance', $html);
+        $this->assertStringContainsString('UAC is read-only from 22:00 to 23:00.<br>', $html);
+        $this->assertStringContainsString('Plan accordingly.', $html);
+        $this->assertStringContainsString('<a class="link" href="https://status.example.test"', $html);
+        $this->assertStringContainsString(route('notifications.settings'), $html);
+        $this->assertStringContainsString('You are receiving this because system announcements are enabled', $html);
+        $this->assertStringContainsString('System&nbsp;announcement', $html);
+    }
+
+    public function test_the_html_part_escapes_administrator_markup(): void
+    {
+        $html = (new SystemAnnouncementMailable('Release', '<script>alert(1)</script>'))->render();
+
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('&lt;script&gt;', $html);
+    }
+
+    private function makeAdmin(): User
+    {
+        $user = User::factory()->create();
+        $this->assign($user, UserLevel::ADMIN_ID);
+
+        return $user;
+    }
+
+    private function assign(User $user, int $levelId): void
+    {
+        $level = UserLevel::query()->findOrFail($levelId);
+        $system = System::query()->where('system_code', 'UAC')->firstOrFail();
+
+        UserLevelAssignment::query()->create([
+            'system_id' => $system->system_id,
+            'user_id' => $user->getKey(),
+            'user_level_id' => $level->user_level_id,
+            'assigned_by' => $user->getKey(),
+        ]);
+    }
+}

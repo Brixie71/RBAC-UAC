@@ -8,6 +8,7 @@ use App\Models\UserLevel;
 use App\Models\UserLevelAssignment;
 use App\Models\UserRole;
 use App\Models\UserRoleAssignment;
+use App\Services\Notifications\AccountSecurityNotificationService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,10 @@ use Illuminate\Validation\ValidationException;
 
 class AccessService
 {
-    public function __construct(private readonly ForceLogout $forceLogout) {}
+    public function __construct(
+        private readonly ForceLogout $forceLogout,
+        private readonly AccountSecurityNotificationService $notifications,
+    ) {}
 
     /**
      * Replace a user's hand-ticked levels, detach any role preset, audit, and revoke sessions on change.
@@ -53,6 +57,11 @@ class AccessService
 
         if ($oldIds !== $ids) {
             $this->forceLogout->force($target);
+            $this->notifications->sendAccessChanged(
+                $target,
+                $this->levelNames($oldIds),
+                $this->levelNames($ids),
+            );
         }
     }
 
@@ -104,9 +113,17 @@ class AccessService
             );
         });
 
+        $newNames = $this->levelNames($ids);
+
         foreach ($assignedUsers as $user) {
             if ($oldByUser[$user->id] !== $ids) {
                 $this->forceLogout->force($user);
+                $this->notifications->sendAccessChanged(
+                    $user,
+                    $this->levelNames($oldByUser[$user->id]),
+                    $newNames,
+                    $role->role_name,
+                );
             }
         }
     }
@@ -142,6 +159,12 @@ class AccessService
 
         if ($changed) {
             $this->forceLogout->force($target);
+            $this->notifications->sendAccessChanged(
+                $target,
+                $this->levelNames($oldIds),
+                $this->levelNames($ids),
+                $role->role_name,
+            );
         }
 
         return $changed;
