@@ -27,7 +27,7 @@
                 <div class="max-w-2xl">
                     <h2 class="text-base font-semibold text-slate-900 dark:text-white">Send a system announcement</h2>
                     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        Delivered by email to every UAC account. Recipients who disabled system announcements are recorded as suppressed and receive nothing. Each account gets one delivery row in the email history.
+                        Delivered by email to every other UAC account or selected accounts. You will not receive your own announcement; it is recorded as Delivered in your notification history. Recipients who disabled system announcements are recorded as suppressed and receive nothing.
                     </p>
                 </div>
                 <span class="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -89,6 +89,83 @@
                         @enderror
                     </div>
 
+                    @php
+                        $selectedRecipientMode = old('recipient_mode', 'all');
+                        $selectedRecipientIds = array_map('intval', (array) old('recipient_ids', []));
+                    @endphp
+
+                    <fieldset class="space-y-3">
+                        <legend class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            Recipients <span class="text-red-500" aria-hidden="true">*</span>
+                        </legend>
+
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800/40">
+                                <input
+                                    type="radio"
+                                    name="recipient_mode"
+                                    value="all"
+                                    @checked($selectedRecipientMode === 'all')
+                                    class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950"
+                                >
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-medium text-slate-700 dark:text-slate-300">All users</span>
+                                    <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                                        Every other account ({{ $recipientCount }}). This is the default.
+                                    </span>
+                                </span>
+                            </label>
+
+                            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800/40">
+                                <input
+                                    type="radio"
+                                    name="recipient_mode"
+                                    value="selected"
+                                    @checked($selectedRecipientMode === 'selected')
+                                    class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950"
+                                >
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-medium text-slate-700 dark:text-slate-300">Selected users</span>
+                                    <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                                        Choose which accounts receive this announcement.
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div data-recipient-picker class="{{ $selectedRecipientMode === 'selected' ? '' : 'hidden' }} rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950/40">
+                            @if ($recipients->isNotEmpty())
+                                <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">Select at least one account.</p>
+                                <div class="max-h-64 space-y-1.5 overflow-y-auto">
+                                    @foreach ($recipients as $recipient)
+                                        <label class="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white dark:hover:bg-slate-900">
+                                            <input
+                                                type="checkbox"
+                                                name="recipient_ids[]"
+                                                value="{{ $recipient->id }}"
+                                                @checked(in_array((int) $recipient->id, $selectedRecipientIds, true))
+                                                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950"
+                                            >
+                                            <span class="min-w-0">
+                                                <span class="block text-sm font-medium text-slate-700 dark:text-slate-300">{{ $recipient->name }}</span>
+                                                <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ $recipient->email }}</span>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @else
+                                <p class="text-xs text-slate-500 dark:text-slate-400">No other accounts are available to receive an announcement.</p>
+                            @endif
+                        </div>
+
+                        @error('recipient_ids')
+                            <p class="text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                        @error('recipient_ids.*')
+                            <p class="text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </fieldset>
+
                     <div class="flex justify-end">
                         <button
                             type="submit"
@@ -145,4 +222,29 @@
             @endif
         </div>
     </div>
+
+    <script>
+        (function () {
+            var picker = document.querySelector('[data-recipient-picker]');
+            var radios = document.querySelectorAll('input[name="recipient_mode"]');
+
+            if (!picker || !radios.length) {
+                return;
+            }
+
+            function syncPicker() {
+                var selected = Array.prototype.some.call(radios, function (radio) {
+                    return radio.checked && radio.value === 'selected';
+                });
+
+                picker.classList.toggle('hidden', !selected);
+            }
+
+            Array.prototype.forEach.call(radios, function (radio) {
+                radio.addEventListener('change', syncPicker);
+            });
+
+            syncPicker();
+        })();
+    </script>
 @endsection

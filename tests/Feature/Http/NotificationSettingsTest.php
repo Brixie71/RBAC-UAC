@@ -22,8 +22,224 @@ class NotificationSettingsTest extends TestCase
             ->assertOk()
             ->assertSee(route('notifications.preferences.update'), false)
             ->assertSee('name="system_announcements_enabled"', false)
+            ->assertSee('name="notification_popup_enabled"', false)
+            ->assertSee('name="notification_popup_duration_seconds"', false)
+            ->assertSee('name="notification_popup_stack_size"', false)
+            ->assertSee('name="notification_popup_width_px"', false)
+            ->assertSee('name="notification_sound"', false)
+            ->assertSee('Pop-up notification duration')
+            ->assertSee('Number of stacked pop-ups')
+            ->assertSee('Pop-up notification width')
+            ->assertSee('Notification sound')
+            ->assertSee('Chime')
+            ->assertSee('Pop-up notifications')
+            ->assertSee('Test Notification')
+            ->assertSee('data-notification-test-trigger', false)
+            ->assertSee('data-notification-reset="notification-popup-enabled"', false)
+            ->assertSee('data-notification-reset="notification-popup-duration"', false)
+            ->assertSee('data-notification-reset="notification-popup-stack-size"', false)
+            ->assertSee('data-notification-reset="notification-popup-width"', false)
+            ->assertSee('data-notification-reset="notification-sound"', false)
+            ->assertSee('data-default-checked="true"', false)
+            ->assertSee('data-default-value="5"', false)
+            ->assertSee('data-default-value="3"', false)
+            ->assertSee('data-default-value="448"', false)
+            ->assertSee('data-default-value="chime"', false)
+            ->assertSee('type="range"', false)
+            ->assertSee('data-notification-range', false)
+            ->assertSee('max="10"', false)
+            ->assertSee('max="5"', false)
+            ->assertSee('max="640"', false)
+            ->assertSee('value="5"', false)
+            ->assertSee('value="3"', false)
+            ->assertSee('value="448"', false)
+            ->assertSee('5 seconds')
+            ->assertSee('3 cards')
+            ->assertSee('448 px')
             ->assertSee('System announcements')
             ->assertSee('Always on');
+
+        $this->assertDatabaseCount('user_notification_preferences', 0);
+    }
+
+    public function test_a_user_can_configure_the_popup_duration(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('notifications.preferences.update'), [
+                'system_announcements_enabled' => '1',
+                'notification_popup_duration_seconds' => 10,
+            ])
+            ->assertRedirect(route('notifications.settings'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('user_notification_preferences', [
+            'user_id' => $user->getKey(),
+            'notification_popup_duration_seconds' => 10,
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('notifications.preferences.update'), [
+                'system_announcements_enabled' => '1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('user_notification_preferences', [
+            'user_id' => $user->getKey(),
+            'notification_popup_duration_seconds' => 10,
+        ]);
+    }
+
+    public function test_the_popup_duration_must_be_within_the_supported_range(): void
+    {
+        $user = User::factory()->create();
+
+        foreach ([0, 11] as $duration) {
+            $this->actingAs($user)
+                ->patch(route('notifications.preferences.update'), [
+                    'system_announcements_enabled' => '1',
+                    'notification_popup_duration_seconds' => $duration,
+                ])
+                ->assertSessionHasErrors('notification_popup_duration_seconds');
+        }
+
+        $this->assertDatabaseCount('user_notification_preferences', 0);
+    }
+
+    public function test_a_user_can_configure_the_popup_width(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('notifications.preferences.update'), [
+                'system_announcements_enabled' => '1',
+                'notification_popup_width_px' => 640,
+            ])
+            ->assertRedirect(route('notifications.settings'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('user_notification_preferences', [
+            'user_id' => $user->getKey(),
+            'notification_popup_width_px' => 640,
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('notifications.preferences.update'), [
+                'system_announcements_enabled' => '1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('user_notification_preferences', [
+            'user_id' => $user->getKey(),
+            'notification_popup_width_px' => 640,
+        ]);
+    }
+
+    public function test_the_popup_width_must_be_within_the_supported_range(): void
+    {
+        $user = User::factory()->create();
+
+        foreach ([319, 641] as $width) {
+            $this->actingAs($user)
+                ->patch(route('notifications.preferences.update'), [
+                    'system_announcements_enabled' => '1',
+                    'notification_popup_width_px' => $width,
+                ])
+                ->assertSessionHasErrors('notification_popup_width_px');
+        }
+
+        $this->assertDatabaseCount('user_notification_preferences', 0);
+    }
+
+    public function test_a_user_can_configure_popup_visibility_stack_and_sound(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch(route('notifications.preferences.update'), [
+                'system_announcements_enabled' => '1',
+                'notification_popup_enabled' => '0',
+                'notification_popup_duration_seconds' => 8,
+                'notification_popup_stack_size' => 5,
+                'notification_sound' => 'bell',
+            ])
+            ->assertRedirect(route('notifications.settings'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('user_notification_preferences', [
+            'user_id' => $user->getKey(),
+            'notification_popup_enabled' => false,
+            'notification_popup_duration_seconds' => 8,
+            'notification_popup_stack_size' => 5,
+            'notification_sound' => 'bell',
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('notifications.preferences.update'), [
+                'system_announcements_enabled' => '1',
+                'notification_popup_enabled' => '1',
+                'notification_popup_stack_size' => 1,
+                'notification_sound' => 'none',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('user_notification_preferences', [
+            'user_id' => $user->getKey(),
+            'notification_popup_enabled' => true,
+            'notification_popup_duration_seconds' => 8,
+            'notification_popup_stack_size' => 1,
+            'notification_sound' => 'none',
+        ]);
+    }
+
+    public function test_omitted_popup_display_settings_keep_their_saved_values(): void
+    {
+        $user = User::factory()->create();
+
+        UserNotificationPreference::query()->create([
+            'user_id' => $user->getKey(),
+            'system_announcements_enabled' => true,
+            'notification_popup_enabled' => false,
+            'notification_popup_duration_seconds' => 9,
+            'notification_popup_stack_size' => 4,
+            'notification_sound' => 'pop',
+        ]);
+
+        $this->actingAs($user)
+            ->patch(route('notifications.preferences.update'), [
+                'system_announcements_enabled' => '1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('user_notification_preferences', [
+            'user_id' => $user->getKey(),
+            'notification_popup_enabled' => false,
+            'notification_popup_duration_seconds' => 9,
+            'notification_popup_stack_size' => 4,
+            'notification_sound' => 'pop',
+        ]);
+    }
+
+    public function test_stack_size_must_be_between_one_and_five_and_sound_must_be_supported(): void
+    {
+        $user = User::factory()->create();
+
+        foreach ([0, 6] as $stackSize) {
+            $this->actingAs($user)
+                ->patch(route('notifications.preferences.update'), [
+                    'system_announcements_enabled' => '1',
+                    'notification_popup_stack_size' => $stackSize,
+                ])
+                ->assertSessionHasErrors('notification_popup_stack_size');
+        }
+
+        $this->actingAs($user)
+            ->patch(route('notifications.preferences.update'), [
+                'system_announcements_enabled' => '1',
+                'notification_sound' => 'airhorn',
+            ])
+            ->assertSessionHasErrors('notification_sound');
 
         $this->assertDatabaseCount('user_notification_preferences', 0);
     }

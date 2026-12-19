@@ -146,6 +146,8 @@ Before implementing a many-to-many relationship, verify:
 | `user_role_assignments` | `user_id` (PK), `role_id`, timestamps | Primary key `user_id` | cascade from user and role |
 | `user_two_factor_authentications` | `user_id` (PK), `secret`, `recovery_codes`, `confirmed_at`, `last_used_timestep`, timestamps | Primary key `user_id`; `secret` cast encrypted, `recovery_codes` cast encrypted:array and hidden | cascade from user |
 
+Account-lifecycle tables (`user_invitations`, `invitation_link_requests`, `user_email_addresses`, `email_verification_requests`, `email_verification_attempt_counters`, `password_reset_requests`) are not pivots: they are child records of `users` (and `invitation_link_requests` of `user_invitations`) with explicit `BelongsTo`/`HasMany` relationships. `token_hash`/`recovery_code_hash` columns are hidden and store HMAC hashes only.
+
 `user_level_assignments.system_id` must match the assigned level's `system_id`; `AccessService` enforces this through `resolveLevels()` and validates that the level is attached to a system before assigning it.
 
 ---
@@ -162,7 +164,7 @@ When a model requires another model's foreign key, prefer using its factory in t
 
 ### 4.3 Factory Creation Policy
 
-Do not automatically generate factories for every model. UAC has factories for `System`, `UserLevelModule`, `UserLevel`, `UserLevelPermission`, `UserRole`, and stock `User`. `UserLevelAssignment`, `UserRoleAssignment`, `AuditLog`, and `UserTwoFactorAuthentication` have none; create them explicitly in tests or via `AccessService` / `TwoFactorService`. Follow `.ai/rules/factories.md`.
+Do not automatically generate factories for every model. UAC has factories for `System`, `UserLevelModule`, `UserLevel`, `UserLevelPermission`, `UserRole`, and `User` (defaults to active/verified and creates the current `user_email_addresses` row; `unverified()` clears `email_verified_at`). `UserLevelAssignment`, `UserRoleAssignment`, `AuditLog`, `UserTwoFactorAuthentication`, and account-lifecycle models (`SystemSetting`, `UserEmailAddress`, `UserInvitation`, `InvitationLinkRequest`, `EmailVerificationRequest`, `EmailVerificationAttemptCounter`, `PasswordResetRequest`, `ServiceClientPermission`) have none; create them explicitly in tests or via `AccessService` / `TwoFactorService` / lifecycle actions. Follow `.ai/rules/factories.md`.
 
 ---
 
@@ -182,8 +184,8 @@ Laravel protects model attributes against unauthorized mass assignment. If the s
 
 ### Convention in this project
 
-- Stock `App\Models\User` uses Laravel 13 attribute configuration: `#[Fillable(['name', 'email', 'password'])]` and `#[Hidden(['password', 'remember_token'])]`.
-- UAC domain models declare `protected $fillable = [...]` with only attributes the application intentionally writes (e.g. `AccessService` and controllers create assignments and role-level rows with explicit fillable lists).
+- `App\Models\User` uses Laravel 13 attribute configuration: `#[Fillable(['name', 'email', 'password'])]` and `#[Hidden(['password', 'remember_token'])]`; approved lifecycle columns (`account_status`, `password_reset_required`, nullable `name`) exist on `users` and are written through lifecycle actions/services, not request mass assignment.
+- UAC domain models declare `protected $fillable = [...]` with only attributes the application intentionally writes (e.g. `AccessService` and controllers create assignments and role-level rows with explicit fillable lists). Account-lifecycle models hide `token_hash`/`recovery_code_hash` and never expose raw credentials.
 - `UserTwoFactorAuthentication` fills only `user_id`, `secret`, `recovery_codes`, `confirmed_at`, and `last_used_timestep`; it hides `secret` and `recovery_codes` and casts them as `encrypted` / `encrypted:array`. Only the 2FA setup/challenge flow and service may write those fields; never log or render decrypted secrets.
 
 Only include attributes the application is intentionally allowed to mass assign. Do not include primary keys, creation timestamps, or update timestamps unless there is a specific, reviewed requirement (hand-allocated `user_level_id` is intentionally fillable because levels are created with explicit IDs).
@@ -257,7 +259,23 @@ The following relationships are implemented. The actual repository migrations re
 | User | levels() | UserLevel | Belongs To Many | `user_level_assignments` |
 | User | roleAssignment() | UserRoleAssignment | Has One | `user_role_assignments.user_id` |
 | User | twoFactorAuthentication() | UserTwoFactorAuthentication | Has One | `user_two_factor_authentications.user_id` |
+| User | userNotifications() | UserNotification | Has Many | `user_notifications.user_id` |
+| User | notificationDeliveries() | NotificationDelivery | Has Many | `notification_deliveries.user_id` |
+| User | notificationPreference() | UserNotificationPreference | Has One | `user_notification_preferences.user_id` |
+| User | invitations() | UserInvitation | Has Many | `user_invitations.user_id` |
+| User | emailAddresses() | UserEmailAddress | Has Many | `user_email_addresses.user_id` |
+| User | emailVerificationRequests() | EmailVerificationRequest | Has Many | `email_verification_requests.user_id` |
+| User | passwordResetRequests() | PasswordResetRequest | Has Many | `password_reset_requests.user_id` |
 | UserTwoFactorAuthentication | user() | User | Belongs To | `user_two_factor_authentications.user_id` |
+| UserInvitation | user() / createdBy() / cancelledBy() | User | Belongs To | `user_invitations.user_id` / `created_by` / `cancelled_by` |
+| UserInvitation | linkRequests() | InvitationLinkRequest | Has Many | `invitation_link_requests.user_invitation_id` |
+| InvitationLinkRequest | invitation() | UserInvitation | Belongs To | `invitation_link_requests.user_invitation_id` |
+| InvitationLinkRequest | requestedBy() / delivery() | User / NotificationDelivery | Belongs To | `invitation_link_requests.requested_by` / `delivery_id` |
+| UserEmailAddress | user() | User | Belongs To | `user_email_addresses.user_id` |
+| EmailVerificationRequest | user() | User | Belongs To | `email_verification_requests.user_id` |
+| EmailVerificationAttemptCounter | user() | User | Belongs To | `email_verification_attempt_counters.user_id` |
+| PasswordResetRequest | user() | User | Belongs To | `password_reset_requests.user_id` |
+| ServiceClientPermission | oauthClient() | Laravel\Passport\Client | Belongs To | `service_client_permissions.oauth_client_id` |
 
 ### Important distinction: hand-ticked levels vs role preset
 

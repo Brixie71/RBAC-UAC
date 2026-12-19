@@ -2,16 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\IssueUserInvitationAction;
 use App\Models\User;
+use App\Models\UserEmailAddress;
+use App\Models\UserInvitation;
 use App\Models\UserLevel;
 use App\Models\UserLevelAssignment;
 use App\Models\UserRole;
+use App\Services\Audit\AuditLogger;
+use App\Services\Auth\InvitationRateLimitException;
 use App\Services\Authorization\AccessService;
 use App\Services\Notifications\AccountSecurityNotificationService;
+use App\Services\Notifications\AdminAccountActivityNotificationService;
+use App\Services\Notifications\InvitationDeliveryService;
+use App\Services\Settings\EmailVerificationGate;
+use App\Services\Users\UserLifecycleAuthorizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -33,6 +44,12 @@ class UserController extends Controller
     public function __construct(
         private readonly AccessService $access,
         private readonly AccountSecurityNotificationService $notifications,
+        private readonly EmailVerificationGate $gate,
+        private readonly IssueUserInvitationAction $issueInvitationAction,
+        private readonly InvitationDeliveryService $delivery,
+        private readonly UserLifecycleAuthorizer $authorizer,
+        private readonly AuditLogger $auditLogger,
+        private readonly AdminAccountActivityNotificationService $activityNotifications,
     ) {}
 
     public function index(Request $request): View
@@ -86,7 +103,12 @@ class UserController extends Controller
         }
 
         $usersQuery = User::query()
-            ->with(['levels', 'roleAssignment.role']);
+            ->with([
+                'levels',
+                'roleAssignment.role',
+                'invitations' => fn ($query) => $query->latest('id'),
+                'emailAddresses',
+            ]);
 
         if ($sort === 'role' && $direction !== null) {
             $roleName = UserRole::query()
@@ -140,40 +162,87 @@ class UserController extends Controller
             'direction' => $direction,
             'perPage' => $perPage,
             'perPageOptions' => self::PER_PAGE_OPTIONS,
+            'emailVerificationEnabled' => $this->gate->isEnabled(),
         ]);
     }
 
     public function create(): View
     {
-        return view('users.create');
+        return view('users.create', [
+            'emailVerificationEnabled' => $this->gate->isEnabled(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        if ($this->gate->isEnabled()) {
+            return $this->storeInvitation($request);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        $user = User::query()->create($data);
+        $actor = $request->user();
+
+        $user = DB::transaction(function () use ($data, $actor): User {
+            $user = User::query()->create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => $data['password'],
+            ]);
+
+            $verifiedAt = now();
+
+            $user->forceFill([
+                'account_status' => 'active',
+                'email_verified_at' => $verifiedAt,
+                'added_by' => $actor->getKey(),
+            ])->save();
+
+            $user->emailAddresses()->create([
+                'email' => $user->email,
+                'status' => UserEmailAddress::STATUS_CURRENT,
+                'verified_at' => $verifiedAt,
+            ]);
+
+            return $user;
+        });
 
         $this->access->saveUserAccess($request->user(), $user, [UserLevel::DEFAULT_ID]);
+
+        $this->activityNotifications->userAdded($user);
 
         return redirect()->route('list.users')->with('status', 'User created.');
     }
 
     public function edit(User $user): View
     {
-        $user->load(['levels', 'roleAssignment.role']);
+        $user->load([
+            'levels',
+            'roleAssignment.role',
+            'invitations' => fn ($query) => $query->latest('id'),
+            'emailAddresses',
+        ]);
 
         return view('users.edit', [
             'user' => $user,
+            'emailVerificationEnabled' => $this->gate->isEnabled(),
+            'pendingEmailChange' => UserEmailAddress::query()
+                ->where('user_id', $user->getKey())
+                ->where('status', UserEmailAddress::STATUS_PENDING)
+                ->first(),
         ]);
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        if ($this->gate->isEnabled()) {
+            return $this->updateProfile($request, $user);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
@@ -185,7 +254,32 @@ class UserController extends Controller
         }
 
         $passwordChanged = array_key_exists('password', $data);
-        $user->update($data);
+        $oldEmail = $user->email;
+        $emailChanged = array_key_exists('email', $data) && strcasecmp($data['email'], $oldEmail) !== 0;
+
+        DB::transaction(function () use ($user, $data, $passwordChanged, $emailChanged, $oldEmail): void {
+            $user->update(array_intersect_key($data, array_flip(['name', 'email', 'password'])));
+
+            if ($passwordChanged) {
+                $user->forceFill(['password_reset_required' => false])->save();
+            }
+
+            if ($emailChanged) {
+                $verifiedAt = now();
+
+                $user->forceFill(['email_verified_at' => $verifiedAt])->save();
+
+                $user->emailAddresses()
+                    ->where('status', UserEmailAddress::STATUS_CURRENT)
+                    ->where('email', $oldEmail)
+                    ->update(['status' => UserEmailAddress::STATUS_PREVIOUS]);
+
+                $user->emailAddresses()->updateOrCreate(
+                    ['user_id' => $user->getKey(), 'email' => $user->email],
+                    ['status' => UserEmailAddress::STATUS_CURRENT, 'verified_at' => $verifiedAt],
+                );
+            }
+        });
 
         if ($passwordChanged) {
             $this->notifications->sendPasswordChanged($user);
@@ -207,6 +301,112 @@ class UserController extends Controller
         $user->delete();
 
         return redirect()->route('list.users')->with('status', 'User deleted.');
+    }
+
+    private function storeInvitation(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['nullable', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'method' => [
+                'required',
+                Rule::in([
+                    UserInvitation::METHOD_INVITATION_LINK,
+                    UserInvitation::METHOD_DIRECT_ACCOUNT_SETUP,
+                ]),
+            ],
+            'acceptance_flow' => [
+                'nullable',
+                Rule::in([
+                    UserInvitation::ACCEPTANCE_FLOW_PASSWORD_SETUP_ONLY,
+                    UserInvitation::ACCEPTANCE_FLOW_REVIEW_THEN_PASSWORD,
+                ]),
+            ],
+        ]);
+
+        $method = $validated['method'];
+        $acceptanceFlow = $validated['acceptance_flow']
+            ?? UserInvitation::ACCEPTANCE_FLOW_PASSWORD_SETUP_ONLY;
+
+        try {
+            $issued = $this->issueInvitationAction->execute(
+                $request->user(),
+                $validated['email'],
+                $method,
+                $acceptanceFlow,
+                $validated['name'] ?? null,
+                $request->ip(),
+            );
+        } catch (InvitationRateLimitException $exception) {
+            throw ValidationException::withMessages([
+                'email' => $exception->getMessage(),
+            ]);
+        }
+
+        $invitedUser = $issued['invitation']->user;
+
+        if ($invitedUser !== null && $invitedUser->levelAssignments()->doesntExist()) {
+            $this->access->saveUserAccess($request->user(), $invitedUser, [UserLevel::DEFAULT_ID]);
+        }
+
+        if ($method === UserInvitation::METHOD_DIRECT_ACCOUNT_SETUP) {
+            $this->delivery->sendDirectAccountSetupLink($issued['linkRequest'], $issued['token']);
+        } else {
+            $this->delivery->sendInvitationLink(
+                $issued['linkRequest'],
+                $issued['token'],
+                $issued['recoveryCode'],
+            );
+        }
+
+        $email = strtolower(trim($validated['email']));
+
+        return redirect()
+            ->route('list.users')
+            ->with('status', "Account offer issued. The credentials were emailed to {$email}.");
+    }
+
+    private function updateProfile(Request $request, User $user): RedirectResponse
+    {
+        $actor = $request->user();
+
+        if ($actor->is($user)) {
+            abort(403, 'Use your profile page to edit your own details.');
+        }
+
+        $this->authorizer->assertCanUpdateProfile($actor, $user);
+
+        $validated = $request->validate([
+            'name' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $name = $validated['name'] ?? null;
+
+        if (is_string($name)) {
+            $name = trim($name);
+            $name = $name === '' ? null : $name;
+        }
+
+        DB::transaction(function () use ($actor, $user, $name): void {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $oldName = $lockedUser->name;
+
+            if ($oldName === $name) {
+                return;
+            }
+
+            $lockedUser->forceFill(['name' => $name])->save();
+
+            $this->auditLogger->log(
+                $actor,
+                $lockedUser,
+                'user.profile_updated',
+                ['name' => $oldName],
+                ['name' => $name],
+            );
+        });
+
+        return redirect()->route('edit.users', $user)->with('status', 'User updated.');
     }
 
     private function isLastAdministrator(User $user): bool

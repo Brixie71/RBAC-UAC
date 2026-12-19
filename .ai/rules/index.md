@@ -24,6 +24,7 @@ Consult these guides when working on the corresponding areas of the project.
 | Eloquent relationships and model exceptions | .ai/guides/ELOQUENT-RELATIONSHIPS-AND-MODEL-EXCEPTIONS.md |
 | Eloquent relationship layer finalization | .ai/guides/ELOQUENT-RELATIONSHIP-LAYER-FINALIZATION.md |
 | Eloquent relationship quick reference | .ai/guides/ELOQUENT-RELATIONSHIPS-CHEATSHEET.md |
+| Account lifecycle, settings, and Passport operations | .ai/guides/ACCOUNT-LIFECYCLE-AND-PASSPORT.md |
 
 ### Reference Guide Instructions
 

@@ -15,6 +15,16 @@
         ],
     ];
 
+    if ($nav['profile'] ?? false) {
+        $items[] = [
+            'label' => 'Profile',
+            'route' => 'profile',
+            'active' => $isActive('profile'),
+            'icon' => 'M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z',
+            'children' => [],
+        ];
+    }
+
     if ($nav['users'] ?? false) {
         $items[] = [
             'label' => 'Users',
@@ -54,9 +64,13 @@
 
     if ($nav['notifications'] ?? false) {
         $items[] = [
-            'label' => 'Notifications',
+            'label' => 'Notification center',
             'route' => 'list.Notifications.php',
-            'active' => request()->routeIs(['list.Notifications.php', 'admin.Notifications.php']),
+            'active' => request()->routeIs([
+                'list.Notifications.php',
+                'admin.Notifications.php',
+                'notifications.index',
+            ]),
             'icon' => 'M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0',
             'children' => [],
         ];
@@ -131,5 +145,87 @@
                 @endforeach
             @endforeach
         </ul>
+
+        @auth
+            @php
+                $settingsActive = request()->routeIs('notifications.settings', 'list.EmailVerification.php');
+                $emailVerificationSettingsActive = request()->routeIs('list.EmailVerification.php');
+            @endphp
+
+            <div class="mt-4 border-t border-slate-200 pt-3 dark:border-slate-800">
+                <button
+                    type="button"
+                    id="sidebar-settings-trigger"
+                    aria-controls="sidebar-settings-menu"
+                    aria-expanded="{{ $settingsActive ? 'true' : 'false' }}"
+                    class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+                >
+                    Settings
+                    <svg id="sidebar-settings-chevron" class="h-4 w-4 shrink-0 transition-transform {{ $settingsActive ? 'rotate-180' : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                    </svg>
+                </button>
+
+                <ul id="sidebar-settings-menu" class="{{ $settingsActive ? '' : 'hidden' }} mt-1 space-y-1">
+                    <li>
+                        <a
+                            href="{{ route('notifications.settings') }}"
+                            @if (request()->routeIs('notifications.settings')) aria-current="page" @endif
+                            @class([
+                                'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
+                                'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' => request()->routeIs('notifications.settings'),
+                                'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100' => ! request()->routeIs('notifications.settings'),
+                            ])
+                        >
+                            <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                            </svg>
+                            Notification Settings
+                        </a>
+                    </li>
+                    @if ($nav['email_verification_settings'] ?? false)
+                        <li>
+                            <a
+                                href="{{ route('list.EmailVerification.php') }}"
+                                @if ($emailVerificationSettingsActive) aria-current="page" @endif
+                                @class([
+                                    'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
+                                    'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300' => $emailVerificationSettingsActive,
+                                    'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100' => ! $emailVerificationSettingsActive,
+                                ])
+                            >
+                                <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                                </svg>
+                                Email Verification
+                            </a>
+                        </li>
+                    @endif
+                </ul>
+            </div>
+        @endauth
     </nav>
 </aside>
+
+<script>
+    (function () {
+        var trigger = document.getElementById('sidebar-settings-trigger');
+        var menu = document.getElementById('sidebar-settings-menu');
+        var chevron = document.getElementById('sidebar-settings-chevron');
+
+        if (!trigger || !menu) {
+            return;
+        }
+
+        trigger.addEventListener('click', function () {
+            var isOpen = !menu.classList.contains('hidden');
+
+            menu.classList.toggle('hidden', isOpen);
+            trigger.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+
+            if (chevron) {
+                chevron.classList.toggle('rotate-180', !isOpen);
+            }
+        });
+    })();
+</script>

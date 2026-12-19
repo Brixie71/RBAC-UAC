@@ -553,10 +553,79 @@ html.dark .theme-toggle-moon {
 
 /*
 |--------------------------------------------------------------------------
+| Notification settings sliders
+|--------------------------------------------------------------------------
+| notifications.js writes --notification-range-progress on every change so
+| the track shows the filled portion for the active accent theme.
+*/
+
+.notification-settings-range {
+    height: 1.25rem;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.notification-settings-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(
+        to right,
+        var(--color-indigo-600) 0%,
+        var(--color-indigo-600) var(--notification-range-progress, 0%),
+        var(--tc-line-strong) var(--notification-range-progress, 0%),
+        var(--tc-line-strong) 100%
+    );
+}
+
+.notification-settings-range::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border: 2px solid var(--tc-surface);
+    border-radius: 9999px;
+    background: var(--color-indigo-600);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.25);
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.notification-settings-range::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(
+        to right,
+        var(--color-indigo-600) 0%,
+        var(--color-indigo-600) var(--notification-range-progress, 0%),
+        var(--tc-line-strong) var(--notification-range-progress, 0%),
+        var(--tc-line-strong) 100%
+    );
+}
+
+.notification-settings-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--tc-surface);
+    border-radius: 9999px;
+    background: var(--color-indigo-600);
+    box-shadow: 0 1px 3px rgb(15 23 42 / 0.25);
+}
+
+.notification-settings-range:focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+    border-radius: 9999px;
+}
+
+/*
+|--------------------------------------------------------------------------
 | Notification toast
 |--------------------------------------------------------------------------
-| Slides down from the top centre, its bar drains for five seconds, then it
-| slides away. notifications.js toggles data-closing.
+| Slides down from the top centre like a mobile heads-up notification, its
+| progress bar drains for the configured pop-up duration, then it slides away.
+| notifications.js sets --notification-toast-duration and toggles data-closing.
 */
 
 @keyframes notification-toast-in {
@@ -579,7 +648,7 @@ html.dark .theme-toggle-moon {
 
 @keyframes notification-toast-progress {
     from {
-        transform: scaleX(1);
+        transform: scaleX(var(--notification-toast-progress-start, 1));
     }
     to {
         transform: scaleX(0);
@@ -590,6 +659,10 @@ html.dark .theme-toggle-moon {
     animation: notification-toast-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.notification-toast[data-restored='true'] {
+    animation: none;
+}
+
 .notification-toast[data-closing='true'] {
     animation: notification-toast-out 0.2s ease-in forwards;
 }
@@ -597,6 +670,7 @@ html.dark .theme-toggle-moon {
 .notification-toast-progress {
     transform-origin: left center;
     animation: notification-toast-progress 5s linear forwards;
+    animation-duration: var(--notification-toast-duration, 5s);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -605,4 +679,106 @@ html.dark .theme-toggle-moon {
     .notification-toast-progress {
         animation: none;
     }
+}
+
+/*
+|--------------------------------------------------------------------------
+| flatpickr (date pickers)
+|--------------------------------------------------------------------------
+| The library's stylesheet comes from the CDN in <x-flatpickr /> and loads
+| after this bundle, so every override below carries an extra `html` (or
+| `html.dark`) step to win on specificity instead of source order. Colours
+| read the same --color-* variables as the rest of the UI, so the accent
+| themes and text scaling keep applying.
+*/
+html .flatpickr-calendar {
+    border-radius: 0.5rem;
+    box-shadow: 0 16px 40px -16px rgb(15 23 42 / 0.35);
+}
+
+html .flatpickr-calendar .flatpickr-day:hover,
+html .flatpickr-calendar .flatpickr-day:focus {
+    background: var(--color-indigo-50);
+    border-color: var(--color-indigo-50);
+}
+
+html .flatpickr-calendar .flatpickr-day.today {
+    border-color: var(--color-indigo-500);
+}
+
+html .flatpickr-calendar .flatpickr-day.selected,
+html .flatpickr-calendar .flatpickr-day.selected:hover,
+html .flatpickr-calendar .flatpickr-day.selected:focus {
+    background: var(--color-indigo-600);
+    border-color: var(--color-indigo-600);
+    color: #fff;
+}
+
+html .flatpickr-calendar .flatpickr-prev-month:hover svg,
+html .flatpickr-calendar .flatpickr-next-month:hover svg,
+html .flatpickr-calendar .flatpickr-monthDropdown-months:hover {
+    fill: var(--color-indigo-600);
+}
+
+html.dark .flatpickr-calendar {
+    background: var(--color-slate-900);
+    box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.7);
+}
+
+html.dark .flatpickr-calendar.arrowTop::before {
+    border-bottom-color: var(--color-slate-700);
+}
+
+html.dark .flatpickr-calendar.arrowTop::after {
+    border-bottom-color: var(--color-slate-900);
+}
+
+html.dark .flatpickr-calendar.arrowBottom::before {
+    border-top-color: var(--color-slate-700);
+}
+
+html.dark .flatpickr-calendar.arrowBottom::after {
+    border-top-color: var(--color-slate-900);
+}
+
+html.dark .flatpickr-calendar .flatpickr-months,
+html.dark .flatpickr-calendar .flatpickr-month,
+html.dark .flatpickr-calendar .flatpickr-current-month,
+html.dark .flatpickr-calendar .flatpickr-current-month input.cur-year,
+html.dark .flatpickr-calendar .flatpickr-monthDropdown-months {
+    background: var(--color-slate-900);
+    color: var(--color-slate-100);
+}
+
+html.dark .flatpickr-calendar .flatpickr-prev-month svg,
+html.dark .flatpickr-calendar .flatpickr-next-month svg {
+    fill: var(--color-slate-300);
+}
+
+html.dark .flatpickr-calendar span.flatpickr-weekday {
+    color: var(--color-slate-400);
+}
+
+html.dark .flatpickr-calendar .flatpickr-day {
+    color: var(--color-slate-200);
+}
+
+html.dark .flatpickr-calendar .flatpickr-day:hover,
+html.dark .flatpickr-calendar .flatpickr-day:focus {
+    background: var(--color-slate-800);
+    border-color: var(--color-slate-800);
+}
+
+html.dark .flatpickr-calendar .flatpickr-day.prevMonthDay,
+html.dark .flatpickr-calendar .flatpickr-day.nextMonthDay,
+html.dark .flatpickr-calendar .flatpickr-day.flatpickr-disabled {
+    color: var(--color-slate-600);
+}
+
+html.dark .flatpickr-calendar .flatpickr-day.selected,
+html.dark .flatpickr-calendar .flatpickr-day.selected:hover,
+html.dark .flatpickr-calendar .flatpickr-day.selected:focus {
+    background: var(--color-indigo-600);
+    border-color: var(--color-indigo-600);
+    color: #fff;
 }

@@ -1,0 +1,60 @@
+{
+  "communities": {
+    "0": [
+      "cache",
+      "database",
+      "illuminate_support_str",
+      "pdo_mysql",
+      "session"
+    ],
+    "1": [
+      "logging",
+      "monolog_handler_nullhandler",
+      "monolog_handler_streamhandler",
+      "monolog_handler_syslogudphandler",
+      "monolog_processor_psrlogmessageprocessor"
+    ],
+    "2": [
+      "app_models_user",
+      "auth"
+    ],
+    "3": [
+      "app"
+    ],
+    "4": [
+      "filesystems"
+    ],
+    "5": [
+      "mail"
+    ],
+    "6": [
+      "queue"
+    ],
+    "7": [
+      "services"
+    ],
+    "8": [
+      "uac"
+    ]
+  },
+  "cohesion": {
+    "0": 0.4,
+    "1": 0.4,
+    "2": 1.0,
+    "3": 1.0,
+    "4": 1.0,
+    "5": 1.0,
+    "6": 1.0,
+    "7": 1.0,
+    "8": 1.0
+  },
+  "gods": [],
+  "surprises": [],
+  "questions": [
+    {
+      "type": "no_signal",
+      "question": null,
+      "why": "Not enough signal to generate questions. This usually means the corpus has no AMBIGUOUS edges, no bridge nodes, no INFERRED relationships, and all communities are tightly cohesive. Add more files or run with --mode deep to extract richer edges."
+    }
+  ]
+}

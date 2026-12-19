@@ -3,21 +3,113 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserNotification;
+use App\Services\Authorization\Allow;
+use App\Services\Authorization\PermissionResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\View\View;
+use Throwable;
 
 /**
- * The signed-in recipient's own notification inbox.
+ * The signed-in recipient's own notification inbox and history.
  *
  * The bell is server-rendered with the page; this controller supplies the
- * delta feed the page polls, the single mark-as-read call, and the
- * mark-all-read form target. Every action is scoped to the authenticated
- * recipient, never to an id taken from the request body.
+ * delta feed the page polls, the single mark-as-read call, the mark-all-read
+ * form target, and the full notification history page. Every action is scoped
+ * to the authenticated recipient, never to an id taken from the request body.
+ * Sender-owned Delivered copies are excluded from the inbox and unread count
+ * but appear in the history page.
  */
 class NotificationInboxController extends Controller
 {
+    private const HISTORY_PAGE_SIZE = 20;
+
+    /**
+     * Rows per page offered by the notification history.
+     *
+     * @var array<int, int>
+     */
+    private const PER_PAGE_OPTIONS = [20, 40, 60];
+
+    private const DISPLAY_TIMEZONE = 'Asia/Manila';
+
+    public function __construct(
+        private readonly PermissionResolver $permissions,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+        $filters = $request->validate([
+            'filter' => ['nullable', 'in:all,unread,starred'],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $filter = $filters['filter'] ?? 'all';
+        $search = trim((string) ($filters['q'] ?? ''));
+        $dateFrom = $this->parseFilterDateTime($request->query('date_from'));
+        $dateTo = $this->parseFilterDateTime($request->query('date_to'), endOfDayWhenDateOnly: true);
+
+        $requestedPerPage = (int) $request->query('per_page', self::HISTORY_PAGE_SIZE);
+        $perPage = in_array($requestedPerPage, self::PER_PAGE_OPTIONS, true)
+            ? $requestedPerPage
+            : self::HISTORY_PAGE_SIZE;
+
+        return view('notifications.index', [
+            'notifications' => $user->userNotifications()
+                ->with('sender')
+                ->when(
+                    $filter === 'unread',
+                    fn (Builder $query) => $query->received()->unread(),
+                )
+                ->when(
+                    $filter === 'starred',
+                    fn (Builder $query) => $query->starred(),
+                )
+                ->when($search !== '', fn (Builder $query) => $query->where(
+                    function (Builder $query) use ($search): void {
+                        $query->where('title', 'like', '%'.$search.'%')
+                            ->orWhere('body', 'like', '%'.$search.'%')
+                            ->orWhere('type', 'like', '%'.$search.'%')
+                            ->orWhereHas(
+                                'sender',
+                                fn (Builder $sender) => $sender->where('name', 'like', '%'.$search.'%'),
+                            );
+                    },
+                ))
+                ->when(
+                    $dateFrom !== null,
+                    fn (Builder $query) => $query->where(
+                        'created_at',
+                        '>=',
+                        $dateFrom->copy()->utc(),
+                    )
+                )
+                ->when(
+                    $dateTo !== null,
+                    fn (Builder $query) => $query->where(
+                        'created_at',
+                        '<=',
+                        $dateTo->copy()->utc(),
+                    )
+                )
+                ->latest('id')
+                ->paginate($perPage)
+                ->withQueryString(),
+            'viewer' => $user,
+            'filter' => $filter,
+            'search' => $search,
+            'dateFrom' => $dateFrom?->format('Y-m-d H:i'),
+            'dateTo' => $dateTo?->format('Y-m-d H:i'),
+            'perPage' => $perPage,
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
+            'unreadCount' => $user->userNotifications()->received()->unread()->count(),
+            'canViewSent' => $this->permissions->allows($user, 'Notifications.php', Allow::LIST),
+        ]);
+    }
+
     public function feed(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -25,6 +117,7 @@ class NotificationInboxController extends Controller
         $after = max(0, (int) $request->query('after', 0));
 
         $items = $user->userNotifications()
+            ->received()
             ->when($after > 0, fn (Builder $query) => $query->where('id', '>', $after))
             ->latest('id')
             ->take(5)
@@ -33,8 +126,8 @@ class NotificationInboxController extends Controller
             ->values();
 
         return response()->json([
-            'unread' => $user->userNotifications()->unread()->count(),
-            'max_id' => (int) ($user->userNotifications()->max('id') ?? 0),
+            'unread' => $user->userNotifications()->received()->unread()->count(),
+            'max_id' => (int) ($user->userNotifications()->received()->max('id') ?? 0),
             'items' => $items->map(fn (UserNotification $notification): array => [
                 'id' => (int) $notification->getKey(),
                 'type' => $notification->type,
@@ -48,7 +141,7 @@ class NotificationInboxController extends Controller
         ]);
     }
 
-    public function read(Request $request, UserNotification $notification): JsonResponse
+    public function read(Request $request, UserNotification $notification): JsonResponse|RedirectResponse
     {
         abort_unless(
             (int) $notification->user_id === (int) $request->user()->getKey(),
@@ -57,17 +150,83 @@ class NotificationInboxController extends Controller
 
         $notification->markAsRead();
 
-        return response()->json([
-            'unread' => $request->user()->userNotifications()->unread()->count(),
-        ]);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'unread' => $request->user()->userNotifications()->received()->unread()->count(),
+            ]);
+        }
+
+        return back()->with('status', 'Notification marked as read.');
     }
 
-    public function readAll(Request $request): RedirectResponse
+    public function destroy(Request $request, UserNotification $notification): RedirectResponse
+    {
+        abort_unless(
+            (int) $notification->user_id === (int) $request->user()->getKey(),
+            404,
+        );
+
+        $notification->delete();
+
+        return back()->with('status', 'Notification deleted.');
+    }
+
+    public function star(Request $request, UserNotification $notification): RedirectResponse
+    {
+        abort_unless(
+            (int) $notification->user_id === (int) $request->user()->getKey(),
+            404,
+        );
+
+        $notification->toggleStar();
+
+        return back()->with(
+            'status',
+            $notification->isStarred()
+                ? 'Notification starred.'
+                : 'Notification removed from starred.',
+        );
+    }
+
+    public function readAll(Request $request): RedirectResponse|JsonResponse
     {
         $request->user()->userNotifications()
+            ->received()
             ->unread()
             ->update(['read_at' => now()]);
 
+        if ($request->expectsJson()) {
+            return response()->json(['unread' => 0]);
+        }
+
         return back()->with('status', 'All notifications marked as read.');
+    }
+
+    private function parseFilterDateTime(mixed $value, bool $endOfDayWhenDateOnly = false): ?Carbon
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        $value = trim($value);
+        $hasTime = str_contains($value, ':');
+        $format = $hasTime ? '!Y-m-d H:i' : '!Y-m-d';
+        $expectedFormat = $hasTime ? 'Y-m-d H:i' : 'Y-m-d';
+
+        try {
+            $date = Carbon::createFromFormat($format, $value, self::DISPLAY_TIMEZONE);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if ($date === false || $date->format($expectedFormat) !== $value) {
+            return null;
+        }
+
+        if (! $hasTime && $endOfDayWhenDateOnly) {
+            $date->endOfDay();
+        }
+
+        return $date;
     }
 }

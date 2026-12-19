@@ -1,0 +1,9 @@
+{
+  "0": "Illuminate\\Database\\Eloquent\\Factories\\Factory",
+  "2": "Illuminate\\Database\\Schema\\Blueprint",
+  "3": "NotificationDeliveryRetryFactory.php",
+  "4": "UserFactory.php",
+  "7": "2026_12_17_164943_add_starred_to_user_notifications_table.php",
+  "10": "2026_12_17_144337_create_user_notification_preferences_table.php",
+  "11": "2026_12_17_144338_create_user_notifications_table.php"
+}

@@ -30,7 +30,7 @@
                 <span class="mt-1 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">{{ Str::limit($notification->body, 110) }}</span>
             @endif
 
-            <span class="mt-1.5 block text-[11px] text-slate-400 dark:text-slate-500">
+            <span class="mt-1.5 block text-right text-[11px] text-slate-400 dark:text-slate-500">
                 <x-local-time :at="$notification->created_at" format="M d, Y h:i A" />
             </span>
         </span>

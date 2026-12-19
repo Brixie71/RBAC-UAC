@@ -1,0 +1,17 @@
+# Graphify pass exclusions for the routes/ scan root (never place this at repo root).
+graphify-out/
+vendor/
+node_modules/
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.svg
+*.ico
+*.pdf
+*.mp4
+*.mov
+*.webm
+*.mp3
+*.wav

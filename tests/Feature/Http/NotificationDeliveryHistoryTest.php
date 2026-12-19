@@ -42,6 +42,10 @@ class NotificationDeliveryHistoryTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('list.Notifications.php'))
             ->assertOk()
+            ->assertSee('Notification center')
+            ->assertSee('Inbox')
+            ->assertSee('Sent')
+            ->assertSee(route('notifications.index'), false)
             ->assertSee('history@example.test')
             ->assertSee('password_changed')
             ->assertSee('Failed');
@@ -90,6 +94,21 @@ class NotificationDeliveryHistoryTest extends TestCase
             ->assertOk()
             ->assertSee('wanted@example.test')
             ->assertDontSee('other@example.test');
+    }
+
+    public function test_the_delivery_history_supports_rows_per_page(): void
+    {
+        NotificationDelivery::factory()->failed()->count(25)->create([
+            'notification_type' => 'system_announcement',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('list.Notifications.php', ['per_page' => 40]))
+            ->assertOk()
+            ->assertSee('Rows per page')
+            ->assertSee('id="delivery-per-page"', false)
+            ->assertSee('name="per_page" value="40"', false)
+            ->assertSee('Showing 1&ndash;25 of', false);
     }
 
     public function test_the_status_and_type_filters_restrict_results(): void

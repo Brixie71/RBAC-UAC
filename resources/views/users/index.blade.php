@@ -177,6 +177,9 @@
                             <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                                 <th scope="col" class="px-5 py-3" @if ($sort === 'name' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Name</th>
                                 <th scope="col" class="px-5 py-3" @if ($sort === 'email' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Email</th>
+                                @if ($emailVerificationEnabled)
+                                    <th scope="col" class="px-5 py-3">Status</th>
+                                @endif
                                 <th scope="col" class="px-5 py-3">Levels</th>
                                 <th scope="col" class="px-5 py-3" @if ($sort === 'role' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Role</th>
                                 <th scope="col" class="px-5 py-3 text-right">Actions</th>
@@ -184,13 +187,17 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                             @foreach ($users as $user)
+                                @php
+                                    $displayName = $user->name ?: (strstr($user->email, '@', true) ?: $user->email);
+                                    $latestInvitation = $user->invitations->first();
+                                @endphp
                                 <tr class="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                     <td class="px-5 py-4">
                                         <a
                                             href="{{ route('edit.users', $user) }}"
                                             class="rounded font-semibold text-slate-900 transition-colors hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-white dark:hover:text-indigo-400"
                                         >
-                                            {{ $user->name }}
+                                            {{ $displayName }}
                                         </a>
                                         <span class="mt-1 block">
                                             <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -199,6 +206,16 @@
                                         </span>
                                     </td>
                                     <td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ $user->email }}</td>
+                                    @if ($emailVerificationEnabled)
+                                        <td class="px-5 py-4">
+                                            <div class="flex flex-wrap gap-1.5">
+                                                <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ $user->account_status }}</span>
+                                                @if ($latestInvitation !== null)
+                                                    <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-900/70 dark:bg-indigo-500/10 dark:text-indigo-300">{{ $latestInvitation->state() }}</span>
+                                                @endif
+                                            </div>
+                                        </td>
+                                    @endif
                                     <td class="px-5 py-4">
                                         <div class="flex flex-wrap gap-1.5">
                                             @forelse ($user->levels as $level)
@@ -256,6 +273,10 @@
             {{-- Mobile stacked cards --}}
             <div class="space-y-3 md:hidden">
                 @foreach ($users as $user)
+                    @php
+                        $displayName = $user->name ?: (strstr($user->email, '@', true) ?: $user->email);
+                        $latestInvitation = $user->invitations->first();
+                    @endphp
                     <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
@@ -263,7 +284,7 @@
                                     href="{{ route('edit.users', $user) }}"
                                     class="block truncate text-base font-semibold text-slate-900 transition-colors hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-white dark:hover:text-indigo-400"
                                 >
-                                    {{ $user->name }}
+                                    {{ $displayName }}
                                 </a>
                                 <span class="mt-1 inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                                     #{{ $user->id }}
@@ -275,6 +296,19 @@
                         <p class="mt-2 break-all text-sm text-slate-600 dark:text-slate-400">{{ $user->email }}</p>
 
                         <dl class="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+                            @if ($emailVerificationEnabled)
+                                <div class="flex items-start justify-between gap-3">
+                                    <dt class="pt-1 text-slate-500 dark:text-slate-400">Status</dt>
+                                    <dd>
+                                        <div class="flex flex-wrap justify-end gap-1.5">
+                                            <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ $user->account_status }}</span>
+                                            @if ($latestInvitation !== null)
+                                                <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-900/70 dark:bg-indigo-500/10 dark:text-indigo-300">{{ $latestInvitation->state() }}</span>
+                                            @endif
+                                        </div>
+                                    </dd>
+                                </div>
+                            @endif
                             <div class="flex items-start justify-between gap-3">
                                 <dt class="pt-1 text-slate-500 dark:text-slate-400">Levels</dt>
                                 <dd>

@@ -3,14 +3,43 @@
 @php
     $user = auth()->user();
     $userInitial = mb_strtoupper(mb_substr(trim((string) $user?->name), 0, 1)) ?: 'U';
+    $preferences = $user?->notificationPreference;
     $inbox = $user?->userNotifications()
+        ->received()
         ->latest('id')
         ->take(10)
         ->get() ?? collect();
-    $unreadCount = $user?->userNotifications()->unread()->count() ?? 0;
+    $unreadCount = $user?->userNotifications()->received()->unread()->count() ?? 0;
     $unreadItems = $inbox->whereNull('read_at')->values();
     $readItems = $inbox->whereNotNull('read_at')->values();
     $latestNotificationId = (int) ($inbox->max('id') ?? 0);
+    $popupDuration = (int) ($preferences?->notification_popup_duration_seconds
+        ?? \App\Models\UserNotificationPreference::DEFAULT_POPUP_DURATION_SECONDS);
+    $popupDuration = max(
+        \App\Models\UserNotificationPreference::MIN_POPUP_DURATION_SECONDS,
+        min(\App\Models\UserNotificationPreference::MAX_POPUP_DURATION_SECONDS, $popupDuration),
+    );
+    $popupEnabled = (bool) ($preferences?->notification_popup_enabled
+        ?? \App\Models\UserNotificationPreference::DEFAULT_POPUP_ENABLED);
+    $popupStackSize = max(
+        \App\Models\UserNotificationPreference::MIN_POPUP_STACK_SIZE,
+        min(
+            \App\Models\UserNotificationPreference::MAX_POPUP_STACK_SIZE,
+            (int) ($preferences?->notification_popup_stack_size
+                ?? \App\Models\UserNotificationPreference::DEFAULT_POPUP_STACK_SIZE),
+        ),
+    );
+    $popupWidth = (int) ($preferences?->notification_popup_width_px
+        ?? \App\Models\UserNotificationPreference::DEFAULT_POPUP_WIDTH_PX);
+    $popupWidth = max(
+        \App\Models\UserNotificationPreference::MIN_POPUP_WIDTH_PX,
+        min(\App\Models\UserNotificationPreference::MAX_POPUP_WIDTH_PX, $popupWidth),
+    );
+    $popupSound = (string) ($preferences?->notification_sound
+        ?? \App\Models\UserNotificationPreference::DEFAULT_NOTIFICATION_SOUND);
+    if (! in_array($popupSound, \App\Models\UserNotificationPreference::NOTIFICATION_SOUNDS, true)) {
+        $popupSound = \App\Models\UserNotificationPreference::DEFAULT_NOTIFICATION_SOUND;
+    }
 @endphp
 
 <header class="sticky top-0 z-40 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -59,6 +88,12 @@
                         data-notification-bell
                         data-feed-url="{{ route('notifications.feed') }}"
                         data-last-notification-id="{{ $latestNotificationId }}"
+                        data-user-id="{{ $user?->getKey() }}"
+                        data-popup-duration="{{ $popupDuration }}"
+                        data-popup-enabled="{{ $popupEnabled ? 'true' : 'false' }}"
+                        data-popup-stack="{{ $popupStackSize }}"
+                        data-popup-width="{{ $popupWidth }}"
+                        data-popup-sound="{{ $popupSound }}"
                         aria-controls="notification-menu"
                         aria-expanded="false"
                         class="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
@@ -120,12 +155,12 @@
                             @endif
                         </div>
 
-                        <div class="border-t border-slate-200 dark:border-slate-700">
+                        <div class="border-t border-slate-200 bg-slate-50/70 p-2 dark:border-slate-700 dark:bg-slate-950/40">
                             <a
-                                href="{{ route('notifications.settings') }}"
-                                class="block px-4 py-2.5 text-center text-sm font-medium text-indigo-600 transition-colors hover:bg-slate-50 hover:text-indigo-700 focus:bg-slate-50 focus:outline-none dark:text-indigo-400 dark:hover:bg-slate-800 dark:hover:text-indigo-300"
+                                href="{{ route('notifications.index') }}"
+                                class="flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
                             >
-                                Notification settings
+                                All Notifications
                             </a>
                         </div>
                     </div>
@@ -153,18 +188,6 @@
                     id="user-menu"
                     class="absolute right-0 z-50 mt-2 hidden w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg shadow-slate-900/5 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30"
                 >
-                    <a
-                        href="{{ route('notifications.settings') }}"
-                        class="flex items-center gap-2.5 px-3.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:bg-slate-800"
-                    >
-                        <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-                        </svg>
-                        Notification settings
-                    </a>
-
-                    <div class="my-1.5 border-t border-slate-200 dark:border-slate-700"></div>
-
                     {{-- Existing POST logout flow with CSRF --}}
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -273,7 +296,10 @@
             });
 
             document.addEventListener('click', function (event) {
-                if (isOpen() && !trigger.contains(event.target) && !menu.contains(event.target)) {
+                var withinNotificationModal = menuId === 'notification-menu'
+                    && document.getElementById('notification-modal')?.contains(event.target);
+
+                if (isOpen() && !trigger.contains(event.target) && !menu.contains(event.target) && !withinNotificationModal) {
                     closeMenu(false);
                 }
             });

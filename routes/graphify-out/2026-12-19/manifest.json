@@ -1,0 +1,14 @@
+{
+  "console.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588007.26946,
+    "ast_hash": "3c6ce2e6d16444282b24a9aa63885563",
+    "semantic_hash": "3c6ce2e6d16444282b24a9aa63885563"
+  },
+  "web.php": {
+    "mtime": 1797641539.1358428,
+    "seen": 1797641586.2465627,
+    "ast_hash": "3705b87e877de519d09f14f10a467115",
+    "semantic_hash": ""
+  }
+}

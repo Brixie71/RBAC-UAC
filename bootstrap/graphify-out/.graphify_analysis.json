@@ -1,0 +1,48 @@
+{
+  "communities": {
+    "0": [
+      "app",
+      "app_http_middleware_ensuresessionnotrevoked",
+      "app_http_middleware_permissionmiddleware",
+      "illuminate_foundation_application"
+    ],
+    "1": [
+      "app_closure_1",
+      "illuminate_foundation_configuration_middleware"
+    ],
+    "2": [
+      "app_closure_2",
+      "illuminate_foundation_configuration_exceptions"
+    ],
+    "3": [
+      "app_providers_appserviceprovider",
+      "providers"
+    ]
+  },
+  "cohesion": {
+    "0": 0.5,
+    "1": 1.0,
+    "2": 1.0,
+    "3": 1.0
+  },
+  "gods": [
+    {
+      "id": "app_closure_1",
+      "label": "{closure#1}()",
+      "degree": 2
+    },
+    {
+      "id": "app_closure_2",
+      "label": "{closure#2}()",
+      "degree": 2
+    }
+  ],
+  "surprises": [],
+  "questions": [
+    {
+      "type": "no_signal",
+      "question": null,
+      "why": "Not enough signal to generate questions. This usually means the corpus has no AMBIGUOUS edges, no bridge nodes, no INFERRED relationships, and all communities are tightly cohesive. Add more files or run with --mode deep to extract richer edges."
+    }
+  ]
+}

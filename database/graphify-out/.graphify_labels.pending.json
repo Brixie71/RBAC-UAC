@@ -1,0 +1,21 @@
+{
+  "1": "2026_12_16_110049_create_user_level_permissions_table.php",
+  "3": "Illuminate\\Database\\Eloquent\\Factories\\Factory",
+  "5": "2026_12_16_110050_create_user_roles_table.php",
+  "6": "2026_12_19_002155_create_email_verification_requests_table.php",
+  "8": "0001_01_01_000001_create_cache_table.php",
+  "9": "Illuminate\\Database\\Migrations\\Migration",
+  "10": "2026_12_17_160019_add_popup_display_settings_to_user_notification_preferences_table.php",
+  "11": "2026_12_16_110053_create_user_level_assignments_table.php",
+  "12": "2026_12_19_002132_create_oauth_auth_codes_table.php",
+  "13": "2026_12_19_002133_create_oauth_access_tokens_table.php",
+  "14": "2026_12_17_144336_create_notification_delivery_retries_table.php",
+  "15": "Illuminate\\Support\\Facades\\Schema",
+  "16": "2026_12_19_002136_create_oauth_device_codes_table.php",
+  "17": "2026_12_19_002159_create_service_client_permissions_table.php",
+  "18": "2026_12_19_002151_create_system_settings_table.php",
+  "19": "2026_12_16_110047_create_user_levels_table.php",
+  "22": "2026_12_19_002153_create_user_invitations_table.php",
+  "23": "2026_12_19_002154_create_invitation_link_requests_table.php",
+  "25": "static"
+}

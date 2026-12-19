@@ -1,0 +1,14 @@
+{
+  "app.php": {
+    "mtime": 1797641764.3866081,
+    "seen": 1797641819.9046173,
+    "ast_hash": "67a418a24d1b242312da454550e1774c",
+    "semantic_hash": ""
+  },
+  "providers.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588460.6211164,
+    "ast_hash": "888c810b5a4720916f07aa05dd2c2dd3",
+    "semantic_hash": "888c810b5a4720916f07aa05dd2c2dd3"
+  }
+}

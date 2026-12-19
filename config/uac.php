@@ -37,4 +37,19 @@ return [
         'backup_code_length' => 8,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification
+    |--------------------------------------------------------------------------
+    |
+    | This is the environment-level master switch for the account creation
+    | and email verification suite. The runtime toggle lives in system
+    | settings; both must be enabled for the feature to be active.
+    |
+    */
+
+    'email_verification' => [
+        'enabled' => (bool) env('UAC_EMAIL_VERIFICATION_ENABLED', false),
+    ],
+
 ];

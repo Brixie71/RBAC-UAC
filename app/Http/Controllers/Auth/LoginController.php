@@ -9,6 +9,7 @@ use App\Services\Auth\PendingTwoFactorLogin;
 use App\Services\Auth\TwoFactorService;
 use App\Services\Authorization\Allow;
 use App\Services\Authorization\PermissionResolver;
+use App\Services\Settings\EmailVerificationGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +22,7 @@ class LoginController extends Controller
         private readonly PermissionResolver $permissions,
         private readonly TwoFactorService $twoFactor,
         private readonly PendingTwoFactorLogin $pending,
+        private readonly EmailVerificationGate $emailVerification,
     ) {}
 
     public function create(): View|RedirectResponse
@@ -43,25 +45,6 @@ class LoginController extends Controller
 
         $remember = $request->boolean('remember');
 
-        if (! config('uac.two_factor.enabled')) {
-            if (! Auth::attempt($credentials, $remember)) {
-                throw ValidationException::withMessages([
-                    'email' => trans('auth.failed'),
-                ]);
-            }
-
-            $request->session()->regenerate();
-            $request->session()->put('auth_established_at', microtime(true));
-
-            $user = $request->user();
-
-            if ($user instanceof User) {
-                $this->logAuthEvent($user, 'auth.login', 'Signed in');
-            }
-
-            return redirect()->intended(route('view.Home.php'));
-        }
-
         $provider = Auth::guard('web')->getProvider();
         $user = $provider->retrieveByCredentials($credentials);
 
@@ -69,6 +52,33 @@ class LoginController extends Controller
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
+        }
+
+        if ($user->account_status !== 'active') {
+            throw ValidationException::withMessages([
+                'email' => trans('auth.failed'),
+            ]);
+        }
+
+        if ($user->password_reset_required) {
+            throw ValidationException::withMessages([
+                'email' => 'Your password must be reset before signing in. Please use the password reset link emailed to you.',
+            ]);
+        }
+
+        if ($this->emailVerification->isEnabled() && $user->email_verified_at === null) {
+            throw ValidationException::withMessages([
+                'email' => 'Please verify your email address before signing in using the verification link emailed to you. If you need a new link, visit '.route('email-verification.resend.show').'.',
+            ]);
+        }
+
+        if (! config('uac.two_factor.enabled')) {
+            Auth::login($user, $remember);
+            $request->session()->regenerate();
+            $request->session()->put('auth_established_at', microtime(true));
+            $this->logAuthEvent($user, 'auth.login', 'Signed in');
+
+            return redirect()->intended(route('view.Home.php'));
         }
 
         if ($this->twoFactor->hasConfirmed($user)) {

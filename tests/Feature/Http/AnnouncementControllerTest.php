@@ -32,15 +32,20 @@ class AnnouncementControllerTest extends TestCase
         Mail::fake();
     }
 
-    public function test_the_page_shows_the_recipient_count(): void
+    public function test_the_page_shows_the_other_recipient_count_and_selector(): void
     {
-        User::factory()->count(2)->create();
+        $first = User::factory()->create(['name' => 'First Recipient']);
+        User::factory()->create(['name' => 'Second Recipient']);
 
         $this->actingAs($this->admin)
             ->get(route('add.Notifications.php'))
             ->assertOk()
             ->assertSee('Send a system announcement')
-            ->assertSee('3 accounts');
+            ->assertSee('2 accounts')
+            ->assertSee('name="recipient_mode"', false)
+            ->assertSee('name="recipient_ids[]"', false)
+            ->assertSee('First Recipient')
+            ->assertDontSee($this->admin->email);
     }
 
     public function test_a_user_without_the_add_permission_is_redirected(): void
@@ -54,7 +59,7 @@ class AnnouncementControllerTest extends TestCase
             ->assertSessionHas('error', 'You do not have permission to access this page.');
     }
 
-    public function test_an_administrator_can_send_to_every_account(): void
+    public function test_an_administrator_can_send_to_every_other_account_and_gets_delivered_history(): void
     {
         $first = User::factory()->create(['email' => 'first@example.test']);
         $second = User::factory()->create(['email' => 'second@example.test']);
@@ -67,7 +72,7 @@ class AnnouncementControllerTest extends TestCase
             ->assertRedirect(route('add.Notifications.php'))
             ->assertSessionHas('status');
 
-        Mail::assertSent(SystemAnnouncementMailable::class, 3);
+        Mail::assertSent(SystemAnnouncementMailable::class, 2);
         Mail::assertSent(
             SystemAnnouncementMailable::class,
             fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($first->email)
@@ -78,24 +83,111 @@ class AnnouncementControllerTest extends TestCase
             SystemAnnouncementMailable::class,
             fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($second->email),
         );
+        Mail::assertNotSent(
+            SystemAnnouncementMailable::class,
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($this->admin->email),
+        );
 
         $this->assertSame(
-            3,
+            2,
             NotificationDelivery::query()
                 ->where('notification_type', 'system_announcement')
                 ->where('status', NotificationDelivery::STATUS_DELIVERED)
                 ->count(),
         );
-        $this->assertSame(
-            3,
-            UserNotification::query()->where('title', 'Saturday maintenance')->count(),
+
+        foreach ([$first, $second] as $recipient) {
+            $this->assertDatabaseHas('user_notifications', [
+                'user_id' => $recipient->getKey(),
+                'sender_id' => $this->admin->getKey(),
+                'title' => 'Saturday maintenance',
+                'read_at' => null,
+            ]);
+        }
+
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $this->admin->getKey(),
+            'sender_id' => $this->admin->getKey(),
+            'title' => 'Saturday maintenance',
+        ]);
+        $this->assertNotNull(
+            UserNotification::query()
+                ->where('user_id', $this->admin->getKey())
+                ->where('sender_id', $this->admin->getKey())
+                ->sole()
+                ->read_at,
         );
 
         $entry = AuditLog::query()->where('action', 'announcement.sent')->sole();
 
         $this->assertSame('Saturday maintenance', $entry->new_values['subject']);
-        $this->assertSame(3, $entry->new_values['recipients']);
+        $this->assertSame('all', $entry->new_values['recipient_mode']);
+        $this->assertSame(2, $entry->new_values['recipients']);
         $this->assertArrayNotHasKey('body', $entry->new_values);
+    }
+
+    public function test_selected_recipients_receive_the_announcement_and_the_sender_does_not(): void
+    {
+        $selected = User::factory()->create(['email' => 'selected@example.test']);
+        $unselected = User::factory()->create(['email' => 'unselected@example.test']);
+
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), [
+                'subject' => 'Release v2',
+                'body' => 'The access console has been refreshed.',
+                'recipient_mode' => 'selected',
+                'recipient_ids' => [$selected->getKey(), $this->admin->getKey()],
+            ])
+            ->assertRedirect(route('add.Notifications.php'))
+            ->assertSessionHas('status');
+
+        Mail::assertSent(SystemAnnouncementMailable::class, 1);
+        Mail::assertSent(
+            SystemAnnouncementMailable::class,
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($selected->email),
+        );
+        Mail::assertNotSent(
+            SystemAnnouncementMailable::class,
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($unselected->email)
+                || $mail->hasTo($this->admin->email),
+        );
+
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $selected->getKey(),
+            'sender_id' => $this->admin->getKey(),
+            'title' => 'Release v2',
+            'read_at' => null,
+        ]);
+        $this->assertDatabaseMissing('user_notifications', [
+            'user_id' => $unselected->getKey(),
+        ]);
+
+        $entry = AuditLog::query()->where('action', 'announcement.sent')->sole();
+        $this->assertSame('selected', $entry->new_values['recipient_mode']);
+        $this->assertSame(1, $entry->new_values['recipients']);
+    }
+
+    public function test_selected_mode_requires_a_recipient_other_than_the_sender(): void
+    {
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), [
+                'subject' => 'Release v2',
+                'body' => 'The access console has been refreshed.',
+                'recipient_mode' => 'selected',
+                'recipient_ids' => [],
+            ])
+            ->assertSessionHasErrors('recipient_ids');
+
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), [
+                'subject' => 'Release v2',
+                'body' => 'The access console has been refreshed.',
+                'recipient_mode' => 'selected',
+                'recipient_ids' => [$this->admin->getKey()],
+            ])
+            ->assertSessionHasErrors('recipient_ids');
+
+        Mail::assertNothingSent();
     }
 
     public function test_a_recipient_who_disabled_announcements_is_suppressed_not_emailed(): void
@@ -114,10 +206,11 @@ class AnnouncementControllerTest extends TestCase
             ])
             ->assertRedirect(route('add.Notifications.php'));
 
-        Mail::assertSent(SystemAnnouncementMailable::class, 1);
+        Mail::assertNothingSent();
         Mail::assertNotSent(
             SystemAnnouncementMailable::class,
-            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($optedOut->email),
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($optedOut->email)
+                || $mail->hasTo($this->admin->email),
         );
 
         $this->assertDatabaseHas('notification_deliveries', [
@@ -131,10 +224,17 @@ class AnnouncementControllerTest extends TestCase
         $this->assertDatabaseMissing('user_notifications', [
             'user_id' => $optedOut->getKey(),
         ]);
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $this->admin->getKey(),
+            'sender_id' => $this->admin->getKey(),
+            'title' => 'Release v2',
+        ]);
     }
 
     public function test_a_mail_failure_is_recorded_without_rolling_back_the_send(): void
     {
+        $recipient = User::factory()->create();
+
         Mail::shouldReceive('to')
             ->once()
             ->andThrow(new RuntimeException('Mail transport is unavailable.'));
@@ -148,7 +248,7 @@ class AnnouncementControllerTest extends TestCase
             ->assertSessionHas('status');
 
         $this->assertDatabaseHas('notification_deliveries', [
-            'user_id' => $this->admin->getKey(),
+            'user_id' => $recipient->getKey(),
             'notification_type' => 'system_announcement',
             'status' => NotificationDelivery::STATUS_FAILED,
             'failure_code' => 'delivery_failed',

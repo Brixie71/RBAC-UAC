@@ -26,10 +26,12 @@ class UserNotificationRecorder
         ?string $body = null,
         ?string $url = null,
         ?array $data = null,
+        ?User $sender = null,
     ): ?UserNotification {
         try {
             return UserNotification::query()->create([
                 'user_id' => $user->getKey(),
+                'sender_id' => $sender?->getKey(),
                 'type' => Str::limit($type, 60, ''),
                 'title' => Str::limit($title, 250),
                 'body' => $body,

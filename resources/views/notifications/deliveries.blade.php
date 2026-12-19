@@ -1,26 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Notifications')
+@section('title', 'Notification center')
 
 @section('content')
     <div class="mx-auto w-full max-w-7xl space-y-6">
-        <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div class="space-y-1.5">
-                <h1 class="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Notifications</h1>
-                <p class="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                    Review the email delivery history and retry failed deliveries. Delivery records are immutable; a retry records a separate attempt against the original.
-                </p>
-            </div>
-
-            @if ($nav['notification_announcements'] ?? false)
-                <a
-                    href="{{ route('add.Notifications.php') }}"
-                    class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
-                >
-                    Send announcement
-                </a>
-            @endif
-        </header>
+        @include('notifications._center-header', [
+            'activeTab' => 'sent',
+            'subtitle' => 'Review the email delivery history and retry failed deliveries. Delivery records are immutable; a retry records a separate attempt against the original.',
+        ])
 
         @if ($errors->any())
             <div role="alert" class="rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
@@ -34,7 +21,9 @@
 
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div class="border-b border-slate-200 p-4 dark:border-slate-800">
-                <form method="GET" action="{{ route('list.Notifications.php') }}" class="space-y-3">
+                <form method="GET" action="{{ route('list.Notifications.php') }}" role="search" class="space-y-3">
+                    <input type="hidden" name="per_page" value="{{ $perPage }}">
+
                     <div class="relative">
                         <label for="notification-search" class="sr-only">Search deliveries by recipient email</label>
                         <svg class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
@@ -83,26 +72,49 @@
                 </form>
             </div>
 
-            <div class="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p class="text-sm font-medium text-slate-700 dark:text-slate-300">Delivery history</p>
-                <p class="text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
-                    Showing {{ $deliveries->firstItem() ?? 0 }}&ndash;{{ $deliveries->lastItem() ?? 0 }}
-                    of {{ $deliveries->total() }} {{ Str::plural('delivery', $deliveries->total()) }}
-                </p>
+
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <p class="text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
+                        Showing {{ $deliveries->firstItem() ?? 0 }}&ndash;{{ $deliveries->lastItem() ?? 0 }} of
+                        <span class="font-medium tabular-nums text-slate-700 dark:text-slate-300">{{ $deliveries->total() }}</span>
+                        {{ Str::plural('delivery', $deliveries->total()) }}
+                    </p>
+
+                    <form method="GET" action="{{ route('list.Notifications.php') }}" class="flex items-center gap-2">
+                        @foreach (request()->except(['per_page', 'page']) as $name => $value)
+                            @if (is_scalar($value))
+                                <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                            @endif
+                        @endforeach
+                        <label for="delivery-per-page" class="text-xs font-medium text-slate-500 dark:text-slate-400">Rows per page</label>
+                        <select
+                            id="delivery-per-page"
+                            name="per_page"
+                            onchange="this.form.submit()"
+                            class="cursor-pointer rounded-lg border border-slate-200 bg-white py-1.5 pr-7 pl-2.5 text-xs font-medium text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                        >
+                            @foreach ($perPageOptions as $option)
+                                <option value="{{ $option }}" @selected($perPage === $option)>{{ $option }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                </div>
             </div>
 
             @if ($deliveries->isNotEmpty())
                 <div class="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
                     <table class="w-full min-w-[980px] text-left text-sm">
                         <caption class="sr-only">Email delivery history</caption>
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-950/60 dark:text-slate-400">
-                            <tr>
-                                <th scope="col" class="px-4 py-3">Timestamp</th>
-                                <th scope="col" class="px-4 py-3">Recipient</th>
-                                <th scope="col" class="px-4 py-3">Type</th>
-                                <th scope="col" class="px-4 py-3">Status</th>
-                                <th scope="col" class="px-4 py-3">Reason</th>
-                                <th scope="col" class="px-4 py-3">Retries</th>
+                        <thead class="bg-slate-50/75 dark:bg-slate-950/60">
+                            <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                <th scope="col" class="px-5 py-3">Timestamp</th>
+                                <th scope="col" class="px-5 py-3">Recipient</th>
+                                <th scope="col" class="px-5 py-3">Type</th>
+                                <th scope="col" class="px-5 py-3">Status</th>
+                                <th scope="col" class="px-5 py-3">Reason</th>
+                                <th scope="col" class="px-5 py-3">Retries</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -184,17 +196,30 @@
                     </table>
                 </div>
             @else
-                <div class="border-t border-slate-200 px-5 py-14 text-center dark:border-slate-800">
-                    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">
-                        {{ $hasFilters ? 'No matching deliveries' : 'No deliveries yet' }}
-                    </h2>
-                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        @if ($hasFilters)
-                            No email deliveries match the current filters.
-                        @else
-                            Email delivery records will appear here as notifications are sent.
-                        @endif
-                    </p>
+                <div class="border-t border-slate-200 dark:border-slate-800">
+                    @if ($hasFilters)
+                        <x-empty-state heading="No matching deliveries" description="No email deliveries match the current filters.">
+                            <x-slot:icon>
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7" />
+                                    <path stroke-linecap="round" d="m16 16 4 4" />
+                                </svg>
+                            </x-slot:icon>
+                            <x-slot:action>
+                                <a href="{{ route('list.Notifications.php') }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+                                    Clear filters
+                                </a>
+                            </x-slot:action>
+                        </x-empty-state>
+                    @else
+                        <x-empty-state heading="No deliveries yet" description="Email delivery records will appear here as notifications are sent.">
+                            <x-slot:icon>
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 9.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+                                </svg>
+                            </x-slot:icon>
+                        </x-empty-state>
+                    @endif
                 </div>
             @endif
         </div>

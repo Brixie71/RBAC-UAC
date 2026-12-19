@@ -3,8 +3,9 @@
  *
  * The bell and its panel are rendered by the server on every page. This module
  * adds only what the server cannot: a delta poll that appends new
- * notifications to the panel, a top-centre toast with a progress bar, a chime,
- * the unread badge, the full-view modal, and the per-item mark-as-read call.
+ * notifications to the panel, a top-centre toast stack with a progress bar and
+ * selectable chime, in-place unread updates, the full-view modal, and the
+ * per-item mark-as-read call.
  */
 
 const bell = document.querySelector('[data-notification-bell]');
@@ -25,9 +26,93 @@ if (bell) {
     const modalLink = modal?.querySelector('[data-notification-modal-link]');
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const popupEnabled = bell.dataset.popupEnabled !== 'false';
+    const popupDurationMs = Math.max(1, Number(bell.dataset.popupDuration || 5) || 5) * 1000;
+    const popupStackSize = Math.min(5, Math.max(1, Number(bell.dataset.popupStack || 3) || 3));
+    const popupWidthPx = Math.min(640, Math.max(320, Number(bell.dataset.popupWidth || 448) || 448));
+    const popupSound = bell.dataset.popupSound || 'chime';
+    const popupStorageKey = `uac:notification-popup-last-id:${bell.dataset.userId || 'current'}`;
+    const activePopupStorageKey = `uac:notification-popups-active:${bell.dataset.userId || 'current'}`;
+
+    const readStoredToasts = () => {
+        try {
+            const raw = window.sessionStorage.getItem(activePopupStorageKey);
+            const items = raw ? JSON.parse(raw) : [];
+
+            if (!Array.isArray(items)) {
+                return [];
+            }
+
+            const now = Date.now();
+
+            return items.filter(
+                (item) => item
+                    && typeof item.key === 'string'
+                    && Number(item.expiresAt) > now,
+            );
+        } catch {
+            return [];
+        }
+    };
+
+    const writeStoredToasts = (items) => {
+        try {
+            if (items.length === 0) {
+                window.sessionStorage.removeItem(activePopupStorageKey);
+                return;
+            }
+
+            window.sessionStorage.setItem(activePopupStorageKey, JSON.stringify(items));
+        } catch {
+            // Session storage may be unavailable; popups still work on this page.
+        }
+    };
+
+    const storeToast = (record) => {
+        const items = readStoredToasts().filter((item) => item.key !== record.key);
+        items.push(record);
+        writeStoredToasts(items);
+    };
+
+    const removeStoredToast = (key) => {
+        if (!key) {
+            return;
+        }
+
+        writeStoredToasts(readStoredToasts().filter((item) => item.key !== key));
+    };
 
     let lastId = Number(bell.dataset.lastNotificationId || 0);
     let lastFocused = null;
+
+    const formatTimestamp = (value) => {
+        if (!value) {
+            return '';
+        }
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+            ? ''
+            : date.toLocaleString(undefined, { hour12: true });
+    };
+
+    const getLastPopupId = () => {
+        try {
+            return Number(window.localStorage.getItem(popupStorageKey) || 0);
+        } catch {
+            return 0;
+        }
+    };
+
+    const setLastPopupId = (id) => {
+        try {
+            const value = Math.max(getLastPopupId(), Number(id) || 0);
+            window.localStorage.setItem(popupStorageKey, String(value));
+        } catch {
+            // Storage may be unavailable; the popup still works for this page.
+        }
+    };
 
     // ---- Unread counter ------------------------------------------------
 
@@ -68,7 +153,7 @@ if (bell) {
 
         if (modalTime) {
             modalTime.textContent = notification.createdAt
-                ? new Date(notification.createdAt).toLocaleString(undefined, { hour12: true })
+                ? formatTimestamp(notification.createdAt)
                 : '';
         }
 
@@ -103,23 +188,45 @@ if (bell) {
         }
     });
 
-    // ---- Chime ---------------------------------------------------------
+    // ---- Sound ---------------------------------------------------------
 
     let audioContext = null;
 
-    // Browsers only allow audio after a user gesture; warm the context then.
-    document.addEventListener('pointerdown', () => {
-        if (!audioContext) {
-            try {
-                audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            } catch {
-                // Audio is unavailable; the toast is the notification.
-            }
+    const ensureAudioContext = () => {
+        if (audioContext) {
+            return;
         }
-    }, { once: true });
 
-    const playChime = () => {
-        if (!audioContext) {
+        try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        } catch {
+            // Audio is unavailable; the toast is the notification.
+        }
+    };
+
+    // Browsers only allow audio after a user gesture; warm the context then.
+    document.addEventListener('pointerdown', ensureAudioContext, { once: true });
+    document.addEventListener('keydown', ensureAudioContext, { once: true });
+
+    const playTone = (context, start, frequency, offset, duration, type, peak) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const at = start + offset;
+
+        oscillator.type = type;
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(peak, at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(at);
+        oscillator.stop(at + duration + 0.02);
+    };
+
+    const playNotificationSound = (sound = popupSound) => {
+        if (sound === 'none' || !audioContext) {
             return;
         }
 
@@ -128,30 +235,33 @@ if (bell) {
                 audioContext.resume();
             }
 
-            const start = audioContext.currentTime;
+            const context = audioContext;
+            const start = context.currentTime;
 
-            [880, 1174.66].forEach((frequency, index) => {
-                const oscillator = audioContext.createOscillator();
-                const gain = audioContext.createGain();
-                const at = start + index * 0.13;
-
-                oscillator.type = 'sine';
-                oscillator.frequency.value = frequency;
-                gain.gain.setValueAtTime(0.0001, at);
-                gain.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
-
-                oscillator.connect(gain);
-                gain.connect(audioContext.destination);
-                oscillator.start(at);
-                oscillator.stop(at + 0.32);
-            });
+            switch (sound) {
+                case 'bell':
+                    playTone(context, start, 659.25, 0, 0.45, 'triangle', 0.14);
+                    playTone(context, start, 987.77, 0.18, 0.55, 'triangle', 0.1);
+                    break;
+                case 'ping':
+                    playTone(context, start, 1318.51, 0, 0.22, 'sine', 0.12);
+                    break;
+                case 'pop':
+                    playTone(context, start, 392, 0, 0.09, 'sine', 0.14);
+                    playTone(context, start, 523.25, 0.06, 0.12, 'sine', 0.1);
+                    break;
+                case 'chime':
+                default:
+                    playTone(context, start, 880, 0, 0.32, 'sine', 0.12);
+                    playTone(context, start, 1174.66, 0.13, 0.32, 'sine', 0.12);
+                    break;
+            }
         } catch {
             // A blocked context must never break the inbox.
         }
     };
 
-    // ---- Top-centre toast ----------------------------------------------
+    // ---- Top-centre toast stack ----------------------------------------
 
     const toastContainer = () => {
         let container = document.getElementById('notification-toasts');
@@ -159,67 +269,194 @@ if (bell) {
         if (!container) {
             container = document.createElement('div');
             container.id = 'notification-toasts';
-            container.className = 'pointer-events-none fixed inset-x-0 top-3 z-[80] flex flex-col items-center gap-2 px-3';
+            container.className = 'pointer-events-none fixed inset-x-0 top-3 z-[100] flex flex-col items-center gap-2 px-3';
             document.body.appendChild(container);
         }
 
         return container;
     };
 
-    const showToast = (notification) => {
+    const openNotificationPanel = (notificationId = null) => {
+        if (!panel) {
+            return;
+        }
+
+        if (panel.classList.contains('hidden')) {
+            panel.classList.remove('hidden');
+            bell.setAttribute('aria-expanded', 'true');
+        }
+
+        if (!notificationId) {
+            return;
+        }
+
+        const item = panel.querySelector(
+            `[data-notification-item][data-notification-id="${notificationId}"]`,
+        );
+
+        if (item) {
+            item.scrollIntoView({ block: 'nearest' });
+            item.focus();
+        }
+    };
+
+    const toastDismissTimers = new WeakMap();
+
+    const closeToast = (toast) => {
+        if (!toast || toast.dataset.closing === 'true') {
+            return;
+        }
+
+        toast.dataset.closing = 'true';
+        removeStoredToast(toast.dataset.toastKey);
+
+        const timer = toastDismissTimers.get(toast);
+
+        if (timer) {
+            window.clearTimeout(timer);
+        }
+
+        toastDismissTimers.delete(toast);
+        window.setTimeout(() => toast.remove(), 220);
+    };
+
+    const trimToastStack = (container, stackSize = popupStackSize) => {
+        const active = Array.from(container.children).filter(
+            (child) => child.dataset.closing !== 'true',
+        );
+
+        while (active.length > stackSize) {
+            closeToast(active.pop());
+        }
+    };
+
+    const showToast = (notification, options = {}) => {
+        const enabled = options.enabled ?? popupEnabled;
+        const stackSize = options.stackSize ?? popupStackSize;
+        const widthPx = options.widthPx ?? popupWidthPx;
+
+        if (!enabled) {
+            return;
+        }
+
+        const now = Date.now();
+        const requestedDurationMs = options.durationMs ?? popupDurationMs;
+        const expiresAt = Number(options.expiresAt) > 0
+            ? Number(options.expiresAt)
+            : now + requestedDurationMs;
+        const remainingMs = expiresAt - Date.now();
+
+        if (remainingMs <= 0) {
+            if (options.toastKey) {
+                removeStoredToast(options.toastKey);
+            }
+
+            return;
+        }
+
+        const toastKey = options.toastKey
+            || `toast-${now}-${Math.random().toString(36).slice(2, 8)}`;
+        const totalDurationMs = Math.max(remainingMs, Number(options.totalDurationMs) || remainingMs);
+        const progressStart = Math.min(1, Math.max(0, remainingMs / totalDurationMs));
+        const createdAt = notification.createdAt || notification.created_at || '';
         const container = toastContainer();
 
-        const toast = document.createElement('button');
-        toast.type = 'button';
+        const toast = document.createElement('div');
         toast.dataset.closing = 'false';
-        toast.className = 'notification-toast pointer-events-auto w-full max-w-sm overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-xl dark:border-slate-700 dark:bg-slate-900';
+        toast.dataset.toastKey = toastKey;
+
+        if (options.restored) {
+            toast.dataset.restored = 'true';
+        }
+
+        toast.style.setProperty('--notification-toast-duration', `${remainingMs}ms`);
+        toast.style.maxWidth = `${widthPx}px`;
+        toast.className = 'notification-toast pointer-events-auto relative w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 text-left shadow-2xl shadow-slate-900/15 backdrop-blur dark:border-slate-700/80 dark:bg-slate-900/95 dark:shadow-black/40';
+
+        const openButton = document.createElement('button');
+        openButton.type = 'button';
+        openButton.className = 'block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
 
         const row = document.createElement('span');
-        row.className = 'flex items-start gap-3 px-4 py-3';
+        row.className = 'flex items-start gap-3.5 py-3.5 pl-4 pr-10';
 
         const icon = document.createElement('span');
-        icon.className = 'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white';
-        icon.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>';
+        icon.className = 'mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm';
+        icon.innerHTML = '<svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>';
 
         const text = document.createElement('span');
         text.className = 'min-w-0 flex-1';
 
+        const head = document.createElement('span');
+        head.className = 'flex items-start justify-between gap-3';
+
         const title = document.createElement('span');
-        title.className = 'block truncate text-sm font-semibold text-slate-900 dark:text-white';
+        title.className = 'min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white';
         title.textContent = notification.title || 'New notification';
 
+        head.append(title);
+
         const line = document.createElement('span');
-        line.className = 'mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400';
+        line.className = 'mt-0.5 block line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400';
         line.textContent = notification.body || 'Tap to open.';
 
-        text.append(title, line);
+        const time = document.createElement('span');
+        time.className = 'mt-1.5 block text-right text-[11px] font-medium text-slate-400 dark:text-slate-500';
+        time.textContent = formatTimestamp(createdAt) || 'Just now';
+
+        text.append(head, line, time);
         row.append(icon, text);
+        openButton.append(row);
 
         const progress = document.createElement('span');
         progress.className = 'notification-toast-progress block h-1 w-full bg-indigo-600';
+        progress.style.setProperty('--notification-toast-progress-start', String(progressStart));
 
-        toast.append(row, progress);
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.dataset.notificationToastClose = '';
+        closeButton.setAttribute('aria-label', 'Close notification');
+        closeButton.className = 'absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-300';
+        closeButton.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>';
+
+        toast.append(openButton, closeButton, progress);
         container.prepend(toast);
+        trimToastStack(container, stackSize);
 
-        let removed = false;
+        if (options.persist !== false) {
+            storeToast({
+                key: toastKey,
+                title: notification.title || 'New notification',
+                body: notification.body || 'Tap to open.',
+                url: notification.url || '',
+                createdAt,
+                notificationId: Number(notification.id) || null,
+                widthPx,
+                stackSize,
+                expiresAt,
+                durationMs: totalDurationMs,
+            });
+        }
 
-        const dismiss = () => {
-            if (removed) {
-                return;
-            }
+        const dismiss = () => closeToast(toast);
 
-            removed = true;
-            toast.dataset.closing = 'true';
-            window.setTimeout(() => toast.remove(), 220);
-        };
+        openButton.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
 
-        toast.addEventListener('click', () => {
-            openModal(notification);
+            dismiss();
+            openNotificationPanel(Number(notification.id) || null);
+        });
+
+        closeButton.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+
             dismiss();
         });
 
         progress.addEventListener('animationend', dismiss);
-        window.setTimeout(dismiss, 7000);
+        toastDismissTimers.set(toast, window.setTimeout(dismiss, remainingMs));
     };
 
     // ---- Panel rows ----------------------------------------------------
@@ -288,10 +525,8 @@ if (bell) {
         }
 
         const time = document.createElement('span');
-        time.className = 'mt-1.5 block text-[11px] text-slate-400 dark:text-slate-500';
-        time.textContent = notification.created_at
-            ? new Date(notification.created_at).toLocaleString(undefined, { hour12: true })
-            : 'Just now';
+        time.className = 'mt-1.5 block text-right text-[11px] text-slate-400 dark:text-slate-500';
+        time.textContent = formatTimestamp(notification.created_at) || 'Just now';
         body.append(time);
 
         item.append(dot, body);
@@ -367,6 +602,47 @@ if (bell) {
             });
     });
 
+    readAllForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const button = readAllForm.querySelector('button[type="submit"]');
+
+        if (button?.disabled) {
+            return;
+        }
+
+        if (button) {
+            button.disabled = true;
+        }
+
+        try {
+            const response = await fetch(readAllForm.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: new FormData(readAllForm),
+                credentials: 'same-origin',
+            });
+
+            if (!response.ok) {
+                return;
+            }
+
+            const data = await response.json();
+
+            panel?.querySelectorAll('[data-notification-item][data-unread="true"]').forEach(markItemRead);
+            setUnread(data.unread ?? 0);
+        } catch {
+            // The badge resyncs on the next poll or page load.
+        } finally {
+            if (button) {
+                button.disabled = false;
+            }
+        }
+    });
+
     // ---- Delta poll ----------------------------------------------------
 
     const poll = async () => {
@@ -402,7 +678,8 @@ if (bell) {
 
             fresh.forEach(appendToPanel);
             fresh.forEach(showToast);
-            playChime();
+            setLastPopupId(fresh[fresh.length - 1].id);
+            playNotificationSound();
         } catch {
             // Offline or a dropped request: the next tick retries.
         }
@@ -417,4 +694,211 @@ if (bell) {
             }
         });
     }
+
+    // Server-rendered pages can already include a newly arrived unread
+    // notification (for example after sending yourself an announcement and
+    // redirecting). Pop up anything newer than the last one shown here.
+    const storedToasts = readStoredToasts();
+    const initialPopupItems = Array.from(
+        panel?.querySelectorAll('[data-notification-item][data-unread="true"]') || [],
+    )
+        .map((item) => ({
+            id: Number(item.dataset.notificationId || 0),
+            title: item.dataset.title || '',
+            body: item.dataset.body || '',
+            url: item.dataset.url || '',
+            createdAt: item.dataset.createdAt || '',
+        }))
+        .filter((item) => item.id > getLastPopupId())
+        .filter((item) => !storedToasts.some((record) => Number(record.notificationId) === item.id))
+        .sort((a, b) => a.id - b.id);
+
+    // Restore popups that were still counting down before the page navigated.
+    storedToasts.forEach((record) => {
+        const remainingMs = Math.max(0, Number(record.expiresAt) - Date.now());
+
+        showToast({
+            id: record.notificationId,
+            title: record.title,
+            body: record.body,
+            url: record.url,
+            createdAt: record.createdAt,
+        }, {
+            enabled: true,
+            durationMs: remainingMs,
+            totalDurationMs: Number(record.durationMs) || Math.max(remainingMs, popupDurationMs),
+            stackSize: Number(record.stackSize) || popupStackSize,
+            widthPx: Number(record.widthPx) || popupWidthPx,
+            expiresAt: Number(record.expiresAt),
+            toastKey: record.key,
+            persist: false,
+            restored: true,
+        });
+    });
+
+    if (initialPopupItems.length > 0) {
+        initialPopupItems.forEach((notification) => {
+            showToast({
+                id: notification.id,
+                title: notification.title,
+                body: notification.body,
+                url: notification.url,
+                createdAt: notification.createdAt,
+            });
+        });
+        setLastPopupId(initialPopupItems[initialPopupItems.length - 1].id);
+        playNotificationSound();
+    }
+
+    // ---- Settings test button ------------------------------------------
+
+    const testTrigger = document.querySelector('[data-notification-test-trigger]');
+
+    if (testTrigger) {
+        testTrigger.addEventListener('click', (event) => {
+            event.preventDefault();
+
+            const form = testTrigger.closest('form');
+            const durationInput = form?.querySelector('#notification-popup-duration');
+            const stackInput = form?.querySelector('#notification-popup-stack-size');
+            const widthInput = form?.querySelector('#notification-popup-width');
+            const soundSelect = form?.querySelector('#notification-sound');
+
+            const durationMs = Math.max(1, Number(durationInput?.value || 5) || 5) * 1000;
+            const stackSize = Math.min(5, Math.max(1, Number(stackInput?.value || 3) || 3));
+            const widthPx = Math.min(640, Math.max(320, Number(widthInput?.value || 448) || 448));
+            const sound = soundSelect?.value || popupSound;
+
+            ensureAudioContext();
+
+            showToast({
+                title: 'Test Notification',
+                body: 'This is a test notification. No account data is included.',
+            }, {
+                enabled: true,
+                durationMs,
+                stackSize,
+                widthPx,
+            });
+
+            playNotificationSound(sound);
+        });
+    }
+}
+
+// ---- Notification settings sliders -----------------------------------
+
+const syncNotificationRange = (input) => {
+    const min = Number(input.min || 0);
+    const max = Number(input.max || 100);
+    const value = Number(input.value || min);
+    const progress = max > min ? ((value - min) / (max - min)) * 100 : 0;
+
+    input.style.setProperty(
+        '--notification-range-progress',
+        `${Math.min(100, Math.max(0, progress))}%`,
+    );
+
+    const output = document.getElementById(input.dataset.notificationRangeOutput || '');
+
+    if (!output) {
+        return;
+    }
+
+    const singular = input.dataset.unitSingular || '';
+    const plural = input.dataset.unitPlural || singular;
+    output.textContent = `${value} ${value === 1 ? singular : plural}`;
+};
+
+document.querySelectorAll('[data-notification-range]').forEach((input) => {
+    syncNotificationRange(input);
+    input.addEventListener('input', () => syncNotificationRange(input));
+});
+
+document.querySelectorAll('[data-notification-reset]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const input = document.getElementById(button.dataset.notificationReset || '');
+
+        if (!input) {
+            return;
+        }
+
+        if (input.type === 'checkbox') {
+            input.checked = button.dataset.defaultChecked === 'true';
+        } else {
+            input.value = button.dataset.defaultValue ?? '';
+        }
+
+        if (input.matches('[data-notification-range]')) {
+            syncNotificationRange(input);
+        }
+    });
+});
+
+// ---- Inbox notification view modal ----------------------------------
+
+const inboxModal = document.getElementById('inbox-notification-modal');
+
+if (inboxModal) {
+    const inboxModalTitle = inboxModal.querySelector('[data-inbox-modal-title]');
+    const inboxModalBody = inboxModal.querySelector('[data-inbox-modal-body]');
+    const inboxModalUsername = inboxModal.querySelector('[data-inbox-modal-username]');
+    const inboxModalCreated = inboxModal.querySelector('[data-inbox-modal-created]');
+    let inboxModalLastFocused = null;
+
+    const formatInboxModalDate = (value) => {
+        if (!value) {
+            return '-';
+        }
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+            ? '-'
+            : date.toLocaleString(undefined, { hour12: true });
+    };
+
+    const closeInboxModal = () => {
+        inboxModal.classList.add('hidden');
+
+        if (inboxModalLastFocused instanceof HTMLElement) {
+            inboxModalLastFocused.focus();
+        }
+    };
+
+    document.querySelectorAll('[data-notification-view]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            inboxModalLastFocused = document.activeElement;
+
+            if (inboxModalTitle) {
+                inboxModalTitle.textContent = trigger.dataset.title || 'Notification';
+            }
+
+            if (inboxModalBody) {
+                inboxModalBody.textContent = trigger.dataset.body || '-';
+            }
+
+            if (inboxModalUsername) {
+                inboxModalUsername.textContent = trigger.dataset.username || 'System';
+            }
+
+            if (inboxModalCreated) {
+                inboxModalCreated.textContent = formatInboxModalDate(trigger.dataset.createdAt);
+                inboxModalCreated.setAttribute('datetime', trigger.dataset.createdAt || '');
+            }
+
+            inboxModal.classList.remove('hidden');
+            inboxModal.querySelector('button[data-inbox-modal-close]')?.focus();
+        });
+    });
+
+    inboxModal.querySelectorAll('[data-inbox-modal-close]').forEach((element) => {
+        element.addEventListener('click', closeInboxModal);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !inboxModal.classList.contains('hidden')) {
+            closeInboxModal();
+        }
+    });
 }

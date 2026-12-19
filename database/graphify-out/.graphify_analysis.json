@@ -1,0 +1,364 @@
+{
+  "communities": {
+    "0": [
+      "app_models_system",
+      "app_models_userlevel",
+      "app_models_userlevelassignment",
+      "app_models_userlevelmodule",
+      "app_models_userlevelpermission",
+      "app_models_userrole",
+      "app_services_authorization_allow",
+      "factories_systemfactory",
+      "factories_systemfactory_systemfactory",
+      "factories_systemfactory_systemfactory_definition",
+      "factories_userlevelfactory",
+      "factories_userlevelfactory_closure_1",
+      "factories_userlevelfactory_closure_2",
+      "factories_userlevelfactory_php_static",
+      "factories_userlevelfactory_userlevelfactory",
+      "factories_userlevelfactory_userlevelfactory_administrator",
+      "factories_userlevelfactory_userlevelfactory_defaultlevel",
+      "factories_userlevelfactory_userlevelfactory_definition",
+      "factories_userlevelmodulefactory",
+      "factories_userlevelmodulefactory_userlevelmodulefactory",
+      "factories_userlevelmodulefactory_userlevelmodulefactory_definition",
+      "factories_userlevelpermissionfactory",
+      "factories_userlevelpermissionfactory_closure_1",
+      "factories_userlevelpermissionfactory_php_static",
+      "factories_userlevelpermissionfactory_userlevelpermissionfactory",
+      "factories_userlevelpermissionfactory_userlevelpermissionfactory_definition",
+      "factories_userlevelpermissionfactory_userlevelpermissionfactory_fortable",
+      "factories_userrolefactory",
+      "factories_userrolefactory_userrolefactory",
+      "factories_userrolefactory_userrolefactory_definition",
+      "illuminate_database_console_seeds_withoutmodelevents",
+      "illuminate_database_eloquent_factories_factory",
+      "illuminate_database_seeder",
+      "seeders_databaseseeder",
+      "seeders_databaseseeder_databaseseeder",
+      "seeders_databaseseeder_databaseseeder_run",
+      "seeders_uacfoundationseeder",
+      "seeders_uacfoundationseeder_uacfoundationseeder",
+      "seeders_uacfoundationseeder_uacfoundationseeder_run"
+    ],
+    "1": [
+      "illuminate_database_migrations_migration",
+      "illuminate_support_facades_schema",
+      "migrations_2026_12_16_110044_create_systems_table",
+      "migrations_2026_12_16_110044_create_systems_table_closure_1",
+      "migrations_2026_12_16_110044_create_systems_table_down",
+      "migrations_2026_12_16_110044_create_systems_table_up",
+      "migrations_2026_12_16_110046_create_user_level_module_table",
+      "migrations_2026_12_16_110046_create_user_level_module_table_closure_1",
+      "migrations_2026_12_16_110046_create_user_level_module_table_down",
+      "migrations_2026_12_16_110046_create_user_level_module_table_up",
+      "migrations_2026_12_16_110047_create_user_levels_table",
+      "migrations_2026_12_16_110047_create_user_levels_table_closure_1",
+      "migrations_2026_12_16_110047_create_user_levels_table_down",
+      "migrations_2026_12_16_110047_create_user_levels_table_up",
+      "migrations_2026_12_16_110051_create_user_role_levels_table",
+      "migrations_2026_12_16_110051_create_user_role_levels_table_closure_1",
+      "migrations_2026_12_16_110051_create_user_role_levels_table_down",
+      "migrations_2026_12_16_110051_create_user_role_levels_table_up",
+      "migrations_2026_12_16_110053_create_user_level_assignments_table",
+      "migrations_2026_12_16_110053_create_user_level_assignments_table_closure_1",
+      "migrations_2026_12_16_110053_create_user_level_assignments_table_down",
+      "migrations_2026_12_16_110053_create_user_level_assignments_table_up",
+      "migrations_2026_12_16_110054_create_user_role_assignments_table",
+      "migrations_2026_12_16_110054_create_user_role_assignments_table_closure_1",
+      "migrations_2026_12_16_110054_create_user_role_assignments_table_down",
+      "migrations_2026_12_16_110054_create_user_role_assignments_table_up",
+      "migrations_2026_12_17_144335_create_notification_deliveries_table",
+      "migrations_2026_12_17_144335_create_notification_deliveries_table_closure_1",
+      "migrations_2026_12_17_144335_create_notification_deliveries_table_down",
+      "migrations_2026_12_17_144335_create_notification_deliveries_table_up",
+      "migrations_2026_12_17_144336_create_notification_delivery_retries_table",
+      "migrations_2026_12_17_144336_create_notification_delivery_retries_table_closure_1",
+      "migrations_2026_12_17_144336_create_notification_delivery_retries_table_down",
+      "migrations_2026_12_17_144336_create_notification_delivery_retries_table_up"
+    ],
+    "2": [
+      "illuminate_database_schema_blueprint",
+      "migrations_0001_01_01_000000_create_users_table",
+      "migrations_0001_01_01_000000_create_users_table_closure_1",
+      "migrations_0001_01_01_000000_create_users_table_closure_2",
+      "migrations_0001_01_01_000000_create_users_table_closure_3",
+      "migrations_0001_01_01_000000_create_users_table_down",
+      "migrations_0001_01_01_000000_create_users_table_up",
+      "migrations_0001_01_01_000001_create_cache_table",
+      "migrations_0001_01_01_000001_create_cache_table_closure_1",
+      "migrations_0001_01_01_000001_create_cache_table_closure_2",
+      "migrations_0001_01_01_000001_create_cache_table_down",
+      "migrations_0001_01_01_000001_create_cache_table_up",
+      "migrations_0001_01_01_000002_create_jobs_table",
+      "migrations_0001_01_01_000002_create_jobs_table_closure_1",
+      "migrations_0001_01_01_000002_create_jobs_table_closure_2",
+      "migrations_0001_01_01_000002_create_jobs_table_closure_3",
+      "migrations_0001_01_01_000002_create_jobs_table_down",
+      "migrations_0001_01_01_000002_create_jobs_table_up",
+      "migrations_2026_12_17_160018_add_sender_to_user_notifications_table",
+      "migrations_2026_12_17_160018_add_sender_to_user_notifications_table_closure_1",
+      "migrations_2026_12_17_160018_add_sender_to_user_notifications_table_closure_2",
+      "migrations_2026_12_17_160018_add_sender_to_user_notifications_table_down",
+      "migrations_2026_12_17_160018_add_sender_to_user_notifications_table_up",
+      "migrations_2026_12_17_160019_add_popup_display_settings_to_user_notification_preferences_table",
+      "migrations_2026_12_17_160019_add_popup_display_settings_to_user_notification_preferences_table_closure_1",
+      "migrations_2026_12_17_160019_add_popup_display_settings_to_user_notification_preferences_table_closure_2",
+      "migrations_2026_12_17_160019_add_popup_display_settings_to_user_notification_preferences_table_down",
+      "migrations_2026_12_17_160019_add_popup_display_settings_to_user_notification_preferences_table_up",
+      "migrations_2026_12_17_162613_add_notification_popup_width_to_user_notification_preferences_table",
+      "migrations_2026_12_17_162613_add_notification_popup_width_to_user_notification_preferences_table_closure_1",
+      "migrations_2026_12_17_162613_add_notification_popup_width_to_user_notification_preferences_table_closure_2",
+      "migrations_2026_12_17_162613_add_notification_popup_width_to_user_notification_preferences_table_down",
+      "migrations_2026_12_17_162613_add_notification_popup_width_to_user_notification_preferences_table_up"
+    ],
+    "3": [
+      "app_models_notificationdelivery",
+      "app_models_notificationdeliveryretry",
+      "factories_notificationdeliveryfactory",
+      "factories_notificationdeliveryfactory_closure_1",
+      "factories_notificationdeliveryfactory_closure_2",
+      "factories_notificationdeliveryfactory_notificationdeliveryfactory",
+      "factories_notificationdeliveryfactory_notificationdeliveryfactory_definition",
+      "factories_notificationdeliveryfactory_notificationdeliveryfactory_failed",
+      "factories_notificationdeliveryfactory_notificationdeliveryfactory_suppressed",
+      "factories_notificationdeliveryfactory_php_static",
+      "factories_notificationdeliveryretryfactory",
+      "factories_notificationdeliveryretryfactory_closure_1",
+      "factories_notificationdeliveryretryfactory_closure_2",
+      "factories_notificationdeliveryretryfactory_notificationdeliveryretryfactory",
+      "factories_notificationdeliveryretryfactory_notificationdeliveryretryfactory_definition",
+      "factories_notificationdeliveryretryfactory_notificationdeliveryretryfactory_delivered",
+      "factories_notificationdeliveryretryfactory_notificationdeliveryretryfactory_pending",
+      "factories_notificationdeliveryretryfactory_php_static"
+    ],
+    "4": [
+      "app_models_user",
+      "app_models_usernotification",
+      "factories_userfactory",
+      "factories_userfactory_closure_1",
+      "factories_userfactory_php_static",
+      "factories_userfactory_userfactory",
+      "factories_userfactory_userfactory_definition",
+      "factories_userfactory_userfactory_unverified",
+      "factories_usernotificationfactory",
+      "factories_usernotificationfactory_closure_1",
+      "factories_usernotificationfactory_closure_2",
+      "factories_usernotificationfactory_php_static",
+      "factories_usernotificationfactory_usernotificationfactory",
+      "factories_usernotificationfactory_usernotificationfactory_definition",
+      "factories_usernotificationfactory_usernotificationfactory_read",
+      "factories_usernotificationfactory_usernotificationfactory_starred",
+      "illuminate_support_facades_hash",
+      "illuminate_support_str"
+    ],
+    "5": [
+      "migrations_2026_12_16_110049_create_user_level_permissions_table",
+      "migrations_2026_12_16_110049_create_user_level_permissions_table_closure_1",
+      "migrations_2026_12_16_110049_create_user_level_permissions_table_down",
+      "migrations_2026_12_16_110049_create_user_level_permissions_table_up",
+      "migrations_2026_12_16_110050_create_user_roles_table",
+      "migrations_2026_12_16_110050_create_user_roles_table_closure_1",
+      "migrations_2026_12_16_110050_create_user_roles_table_down",
+      "migrations_2026_12_16_110050_create_user_roles_table_up"
+    ],
+    "6": [
+      "migrations_2026_12_17_152550_add_notification_popup_duration_to_user_notification_preferences_table",
+      "migrations_2026_12_17_152550_add_notification_popup_duration_to_user_notification_preferences_table_closure_1",
+      "migrations_2026_12_17_152550_add_notification_popup_duration_to_user_notification_preferences_table_closure_2",
+      "migrations_2026_12_17_152550_add_notification_popup_duration_to_user_notification_preferences_table_down",
+      "migrations_2026_12_17_152550_add_notification_popup_duration_to_user_notification_preferences_table_up"
+    ],
+    "7": [
+      "migrations_2026_12_17_164943_add_starred_to_user_notifications_table",
+      "migrations_2026_12_17_164943_add_starred_to_user_notifications_table_closure_1",
+      "migrations_2026_12_17_164943_add_starred_to_user_notifications_table_closure_2",
+      "migrations_2026_12_17_164943_add_starred_to_user_notifications_table_down",
+      "migrations_2026_12_17_164943_add_starred_to_user_notifications_table_up"
+    ],
+    "8": [
+      "migrations_2026_12_16_110055_create_audit_logs_table",
+      "migrations_2026_12_16_110055_create_audit_logs_table_closure_1",
+      "migrations_2026_12_16_110055_create_audit_logs_table_down",
+      "migrations_2026_12_16_110055_create_audit_logs_table_up"
+    ],
+    "9": [
+      "migrations_2026_12_16_113658_create_user_two_factor_authentications_table",
+      "migrations_2026_12_16_113658_create_user_two_factor_authentications_table_closure_1",
+      "migrations_2026_12_16_113658_create_user_two_factor_authentications_table_down",
+      "migrations_2026_12_16_113658_create_user_two_factor_authentications_table_up"
+    ],
+    "10": [
+      "migrations_2026_12_17_144337_create_user_notification_preferences_table",
+      "migrations_2026_12_17_144337_create_user_notification_preferences_table_closure_1",
+      "migrations_2026_12_17_144337_create_user_notification_preferences_table_down",
+      "migrations_2026_12_17_144337_create_user_notification_preferences_table_up"
+    ],
+    "11": [
+      "migrations_2026_12_17_144338_create_user_notifications_table",
+      "migrations_2026_12_17_144338_create_user_notifications_table_closure_1",
+      "migrations_2026_12_17_144338_create_user_notifications_table_down",
+      "migrations_2026_12_17_144338_create_user_notifications_table_up"
+    ]
+  },
+  "cohesion": {
+    "0": 0.07422402159244265,
+    "1": 0.07130124777183601,
+    "2": 0.08712121212121213,
+    "3": 0.12418300653594772,
+    "4": 0.12418300653594772,
+    "5": 0.21428571428571427,
+    "6": 0.4,
+    "7": 0.4,
+    "8": 0.5,
+    "9": 0.5,
+    "10": 0.5,
+    "11": 0.5
+  },
+  "gods": [
+    {
+      "id": "factories_userlevelfactory_userlevelfactory",
+      "label": "UserLevelFactory",
+      "degree": 5
+    },
+    {
+      "id": "factories_notificationdeliveryfactory_notificationdeliveryfactory",
+      "label": "NotificationDeliveryFactory",
+      "degree": 5
+    },
+    {
+      "id": "factories_notificationdeliveryretryfactory_notificationdeliveryretryfactory",
+      "label": "NotificationDeliveryRetryFactory",
+      "degree": 5
+    },
+    {
+      "id": "factories_usernotificationfactory_usernotificationfactory",
+      "label": "UserNotificationFactory",
+      "degree": 5
+    },
+    {
+      "id": "factories_userlevelpermissionfactory_userlevelpermissionfactory",
+      "label": "UserLevelPermissionFactory",
+      "degree": 4
+    },
+    {
+      "id": "seeders_databaseseeder_databaseseeder",
+      "label": "DatabaseSeeder",
+      "degree": 4
+    },
+    {
+      "id": "factories_userfactory_userfactory",
+      "label": "UserFactory",
+      "degree": 4
+    },
+    {
+      "id": "factories_systemfactory_systemfactory",
+      "label": "SystemFactory",
+      "degree": 3
+    },
+    {
+      "id": "factories_userlevelmodulefactory_userlevelmodulefactory",
+      "label": "UserLevelModuleFactory",
+      "degree": 3
+    },
+    {
+      "id": "factories_userrolefactory_userrolefactory",
+      "label": "UserRoleFactory",
+      "degree": 3
+    }
+  ],
+  "surprises": [
+    {
+      "source": "NotificationDeliveryFactory",
+      "target": "Illuminate\\Database\\Eloquent\\Factories\\Factory",
+      "source_files": [
+        "factories/NotificationDeliveryFactory.php",
+        ""
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "inherits",
+      "note": "Bridges community 3 → community 0"
+    },
+    {
+      "source": "UserFactory",
+      "target": "Illuminate\\Database\\Eloquent\\Factories\\Factory",
+      "source_files": [
+        "factories/UserFactory.php",
+        ""
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "inherits",
+      "note": "Bridges community 4 → community 0"
+    },
+    {
+      "source": "{closure#1}()",
+      "target": "Illuminate\\Database\\Schema\\Blueprint",
+      "source_files": [
+        "migrations/2026_12_16_110044_create_systems_table.php",
+        ""
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "note": "Bridges community 1 → community 2"
+    },
+    {
+      "source": "{closure#1}()",
+      "target": "Illuminate\\Database\\Schema\\Blueprint",
+      "source_files": [
+        "migrations/2026_12_17_144337_create_user_notification_preferences_table.php",
+        ""
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "note": "Bridges community 10 → community 2"
+    },
+    {
+      "source": "{closure#1}()",
+      "target": "Illuminate\\Database\\Schema\\Blueprint",
+      "source_files": [
+        "migrations/2026_12_17_144338_create_user_notifications_table.php",
+        ""
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "references",
+      "note": "Bridges community 11 → community 2"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `NotificationDeliveryFactory` connect `NotificationDeliveryRetryFactory.php` to `Illuminate\\Database\\Eloquent\\Factories\\Factory`?",
+      "why": "High betweenness centrality (0.019) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Illuminate\\Database\\Eloquent\\Factories\\Factory` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.07422402159244265 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `NotificationDeliveryRetryFactory` connect `NotificationDeliveryRetryFactory.php` to `Illuminate\\Database\\Eloquent\\Factories\\Factory`?",
+      "why": "High betweenness centrality (0.019) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Illuminate\\Database\\Migrations\\Migration` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.07130124777183601 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Illuminate\\Database\\Schema\\Blueprint` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.08712121212121213 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `NotificationDeliveryRetryFactory.php` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.12418300653594772 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `UserFactory.php` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.12418300653594772 - nodes in this community are weakly interconnected."
+    }
+  ]
+}

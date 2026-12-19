@@ -10,17 +10,22 @@ use Throwable;
 
 /**
  * The optional-category sender: system announcements composed by an
- * administrator and delivered to every UAC account.
+ * administrator and delivered to the chosen UAC accounts.
  *
- * The stored preference is resolved immediately before each delivery. A
- * recipient who disabled the category is recorded as a suppressed delivery
- * (never a failure) and receives nothing. Delivery is synchronous and a mail
- * failure is recorded per recipient without interrupting the remaining
- * audience.
+ * The sender is never a recipient of their own announcement. Instead, one
+ * Delivered history row is recorded for the sender. The stored preference is
+ * resolved immediately before each delivery. A recipient who disabled the
+ * category is recorded as a suppressed delivery (never a failure) and receives
+ * nothing. Delivery is synchronous and a mail failure is recorded per
+ * recipient without interrupting the remaining audience.
  */
 class SystemAnnouncementNotificationService
 {
     public const NOTIFICATION_TYPE = 'system_announcement';
+
+    public const RECIPIENT_MODE_ALL = 'all';
+
+    public const RECIPIENT_MODE_SELECTED = 'selected';
 
     public function __construct(
         private readonly NotificationPreferenceChecker $preferenceChecker,
@@ -29,21 +34,43 @@ class SystemAnnouncementNotificationService
     ) {}
 
     /**
+     * @param  array<int, int|string>  $recipientIds
      * @return array{recipients: int, delivered: int, suppressed: int, failed: int}
      */
-    public function sendToAllUsers(string $subject, string $body): array
-    {
+    public function sendToAudience(
+        User $sender,
+        string $subject,
+        string $body,
+        string $recipientMode = self::RECIPIENT_MODE_ALL,
+        array $recipientIds = [],
+    ): array {
         $counts = ['recipients' => 0, 'delivered' => 0, 'suppressed' => 0, 'failed' => 0];
 
-        User::query()
-            ->chunkById(200, function ($users) use ($subject, $body, &$counts): void {
-                foreach ($users as $user) {
-                    $outcome = $this->send($user, $subject, $body);
+        $query = User::query()->where('id', '!=', $sender->getKey());
 
-                    $counts['recipients']++;
-                    $counts[$outcome]++;
-                }
-            });
+        if ($recipientMode === self::RECIPIENT_MODE_SELECTED) {
+            $query->whereIn('id', array_map('intval', $recipientIds));
+        }
+
+        $query->chunkById(200, function ($users) use ($sender, $subject, $body, &$counts): void {
+            foreach ($users as $user) {
+                $outcome = $this->deliver($sender, $user, $subject, $body);
+
+                $counts['recipients']++;
+                $counts[$outcome]++;
+            }
+        });
+
+        $sentCopy = $this->inbox->record(
+            $sender,
+            self::NOTIFICATION_TYPE,
+            $subject,
+            $body,
+            null,
+            ['delivered' => true, 'recipients' => $counts['recipients']],
+            $sender,
+        );
+        $sentCopy?->markAsRead();
 
         return $counts;
     }
@@ -51,26 +78,26 @@ class SystemAnnouncementNotificationService
     /**
      * @return 'delivered'|'suppressed'|'failed'
      */
-    public function send(User $user, string $subject, string $body): string
+    private function deliver(User $sender, User $recipient, string $subject, string $body): string
     {
-        $recipient = (string) $user->email;
+        $recipientEmail = (string) $recipient->email;
 
-        if (! $this->preferenceChecker->allows($user, UserNotificationPreference::CATEGORY_SYSTEM_ANNOUNCEMENTS)) {
-            $this->recorder->recordSuppressed($user, $recipient, self::NOTIFICATION_TYPE);
+        if (! $this->preferenceChecker->allows($recipient, UserNotificationPreference::CATEGORY_SYSTEM_ANNOUNCEMENTS)) {
+            $this->recorder->recordSuppressed($recipient, $recipientEmail, self::NOTIFICATION_TYPE);
 
             return 'suppressed';
         }
 
-        $this->inbox->record($user, self::NOTIFICATION_TYPE, $subject, $body);
+        $this->inbox->record($recipient, self::NOTIFICATION_TYPE, $subject, $body, null, null, $sender);
 
         try {
-            Mail::to($recipient)->send(new SystemAnnouncementMailable($subject, $body));
+            Mail::to($recipientEmail)->send(new SystemAnnouncementMailable($subject, $body));
 
-            $this->recorder->recordSuccess($user, $recipient, self::NOTIFICATION_TYPE);
+            $this->recorder->recordSuccess($recipient, $recipientEmail, self::NOTIFICATION_TYPE);
 
             return 'delivered';
         } catch (Throwable $exception) {
-            $this->recorder->recordFailure($user, $recipient, self::NOTIFICATION_TYPE, $exception);
+            $this->recorder->recordFailure($recipient, $recipientEmail, self::NOTIFICATION_TYPE, $exception);
 
             return 'failed';
         }

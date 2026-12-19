@@ -16,7 +16,7 @@ public function system(): BelongsTo
 }
 ```
 
-Use cases: UserLevel → System/UserLevelModule; UserLevelModule → System; UserLevelAssignment → System/User/UserLevel; UserRoleAssignment → User/UserRole; AuditLog → User (actor).
+Use cases: UserLevel → System/UserLevelModule; UserLevelModule → System; UserLevelAssignment → System/User/UserLevel; UserRoleAssignment → User/UserRole; AuditLog → User (actor); UserInvitation → User (owner/creator/canceller); InvitationLinkRequest → UserInvitation/User/NotificationDelivery; EmailVerificationRequest/EmailVerificationAttemptCounter/PasswordResetRequest/UserEmailAddress → User; ServiceClientPermission → Passport Client.
 
 ### `hasOne()` — One-to-One
 The related model contains a foreign key referencing the current model.
@@ -40,7 +40,7 @@ public function modules(): HasMany
 }
 ```
 
-Use cases: System → UserLevelModules/UserLevels/UserLevelAssignments; UserLevel → UserLevelPermissions/UserLevelAssignments; User → UserLevelAssignments; UserRole → UserRoleAssignments.
+Use cases: System → UserLevelModules/UserLevels/UserLevelAssignments; UserLevel → UserLevelPermissions/UserLevelAssignments; User → UserLevelAssignments/UserInvitations/UserEmailAddresses/EmailVerificationRequests/PasswordResetRequests; UserRole → UserRoleAssignments; UserInvitation → InvitationLinkRequests.
 
 ### `belongsToMany()` — Many-to-Many
 Both models can have multiple associated records. A pivot table stores the associations.
@@ -93,6 +93,26 @@ UAC pivots:
 
 For pivot attributes in Eloquent, use `withPivot()`; use `withTimestamps()` only when the pivot has timestamp columns.
 
+### UAC relationship map (continued)
+
+| Model | Method | Related model | Type | Required schema |
+|---|---|---|---|---|
+| User | userNotifications | UserNotification | hasMany | `user_notifications.user_id` |
+| User | notificationDeliveries | NotificationDelivery | hasMany | `notification_deliveries.user_id` |
+| User | notificationPreference | UserNotificationPreference | hasOne | `user_notification_preferences.user_id` |
+| User | invitations | UserInvitation | hasMany | `user_invitations.user_id` |
+| User | emailAddresses | UserEmailAddress | hasMany | `user_email_addresses.user_id` |
+| User | emailVerificationRequests | EmailVerificationRequest | hasMany | `email_verification_requests.user_id` |
+| User | passwordResetRequests | PasswordResetRequest | hasMany | `password_reset_requests.user_id` |
+| UserInvitation | user / createdBy / cancelledBy | User | belongsTo | `user_invitations.user_id` / `created_by` / `cancelled_by` |
+| UserInvitation | linkRequests | InvitationLinkRequest | hasMany | `invitation_link_requests.user_invitation_id` |
+| InvitationLinkRequest | invitation | UserInvitation | belongsTo | `invitation_link_requests.user_invitation_id` |
+| InvitationLinkRequest | requestedBy / delivery | User / NotificationDelivery | belongsTo | `invitation_link_requests.requested_by` / `delivery_id` |
+| UserEmailAddress / EmailVerificationRequest / EmailVerificationAttemptCounter / PasswordResetRequest | user | User | belongsTo | `*.user_id` |
+| ServiceClientPermission | oauthClient | Laravel\Passport\Client | belongsTo | `service_client_permissions.oauth_client_id` |
+
+`User` uses `Laravel\Passport\HasApiTokens` and carries approved lifecycle columns (`account_status`, `password_reset_required`, nullable `name`); these are written through actions/services, not mass assignment from requests.
+
 ## 4. Relationship return type imports
 
 ```php
@@ -137,6 +157,25 @@ Confirm actual foreign keys and cardinality in the migrations before implementat
 | User | roleAssignment | UserRoleAssignment | hasOne | `user_role_assignments.user_id` |
 | User | twoFactorAuthentication | UserTwoFactorAuthentication | hasOne | `user_two_factor_authentications.user_id` |
 | UserTwoFactorAuthentication | user | User | belongsTo | `user_two_factor_authentications.user_id` |
+| User | userNotifications | UserNotification | hasMany | `user_notifications.user_id` |
+| User | notificationDeliveries | NotificationDelivery | hasMany | `notification_deliveries.user_id` |
+| User | notificationPreference | UserNotificationPreference | hasOne | `user_notification_preferences.user_id` |
+| User | invitations | UserInvitation | hasMany | `user_invitations.user_id` |
+| User | emailAddresses | UserEmailAddress | hasMany | `user_email_addresses.user_id` |
+| User | emailVerificationRequests | EmailVerificationRequest | hasMany | `email_verification_requests.user_id` |
+| User | passwordResetRequests | PasswordResetRequest | hasMany | `password_reset_requests.user_id` |
+| UserInvitation | user | User | belongsTo | `user_invitations.user_id` |
+| UserInvitation | createdBy | User | belongsTo | `user_invitations.created_by` |
+| UserInvitation | cancelledBy | User | belongsTo | `user_invitations.cancelled_by` |
+| UserInvitation | linkRequests | InvitationLinkRequest | hasMany | `invitation_link_requests.user_invitation_id` |
+| InvitationLinkRequest | invitation | UserInvitation | belongsTo | `invitation_link_requests.user_invitation_id` |
+| InvitationLinkRequest | requestedBy | User | belongsTo | `invitation_link_requests.requested_by` |
+| InvitationLinkRequest | delivery | NotificationDelivery | belongsTo | `invitation_link_requests.delivery_id` |
+| UserEmailAddress | user | User | belongsTo | `user_email_addresses.user_id` |
+| EmailVerificationRequest | user | User | belongsTo | `email_verification_requests.user_id` |
+| EmailVerificationAttemptCounter | user | User | belongsTo | `email_verification_attempt_counters.user_id` |
+| PasswordResetRequest | user | User | belongsTo | `password_reset_requests.user_id` |
+| ServiceClientPermission | oauthClient | Laravel\Passport\Client | belongsTo | `service_client_permissions.oauth_client_id` |
 
 **Cautions:** `user_role_levels` has no timestamps; do not call `withTimestamps()`. `UserRole::users()` reads the `user_role_assignments` table, not `user_level_assignments`. Deleting a user cascades their assignments; deleting a role cascades role-level pivot rows and role assignments, leaving users' levels intact.
 

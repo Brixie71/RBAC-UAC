@@ -1,0 +1,16 @@
+{
+  "excludes": [
+    "app/",
+    "bootstrap/",
+    "config/",
+    "database/",
+    "graphify-out/",
+    "node_modules/",
+    "public/",
+    "resources/",
+    "routes/",
+    "storage/",
+    "tests/",
+    "vendor/"
+  ]
+}

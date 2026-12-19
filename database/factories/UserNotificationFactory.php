@@ -18,12 +18,14 @@ class UserNotificationFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
+            'sender_id' => null,
             'type' => 'system_announcement',
             'title' => fake()->sentence(4),
             'body' => fake()->sentence(12),
             'url' => null,
             'data' => null,
             'read_at' => null,
+            'is_starred' => false,
         ];
     }
 
@@ -31,6 +33,13 @@ class UserNotificationFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'read_at' => now(),
+        ]);
+    }
+
+    public function starred(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_starred' => true,
         ]);
     }
 }

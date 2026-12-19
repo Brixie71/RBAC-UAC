@@ -6,18 +6,20 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Passport\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * @return array<string, string>
@@ -27,7 +29,17 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'password_reset_required' => 'boolean',
+            'added_by' => 'integer',
         ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'added_by');
     }
 
     /**
@@ -85,5 +97,37 @@ class User extends Authenticatable
     public function notificationPreference(): HasOne
     {
         return $this->hasOne(UserNotificationPreference::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<UserInvitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(UserInvitation::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<UserEmailAddress, $this>
+     */
+    public function emailAddresses(): HasMany
+    {
+        return $this->hasMany(UserEmailAddress::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<EmailVerificationRequest, $this>
+     */
+    public function emailVerificationRequests(): HasMany
+    {
+        return $this->hasMany(EmailVerificationRequest::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<PasswordResetRequest, $this>
+     */
+    public function passwordResetRequests(): HasMany
+    {
+        return $this->hasMany(PasswordResetRequest::class, 'user_id');
     }
 }

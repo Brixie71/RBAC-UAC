@@ -293,6 +293,18 @@ This section records the current UAC design.
 | `user_two_factor_authentications.confirmed_at` | Setup confirmation time | `$table->timestamp('confirmed_at')->nullable();` |
 | `user_two_factor_authentications.last_used_timestep` | TOTP replay guard | `$table->unsignedBigInteger('last_used_timestep')->nullable();` |
 | `audit_logs` | Audit trail | actor `user_id` nullable null on delete, `action`, `subject_type`, `subject_id`, `description`, JSON `old_values`/`new_values`, timestamps, indexes on `action` and subject pair |
+| `users.account_status` | Account lifecycle status | `$table->string('account_status', 20)->default('invited');` — existing rows backfilled to `active`; invited accounts become active on activation |
+| `users.password_reset_required` | Forced reset flag | `$table->boolean('password_reset_required')->default(false);` — blocks login until the emailed reset completes |
+| `users.name` | Display name | `$table->string('name')->nullable()->change();` — invited accounts may have no name |
+| `system_settings` | Runtime settings | `id`, unique `setting_key` string(100), nullable `setting_value` text, timestamps |
+| `user_email_addresses` | Email registry | `id`, `user_id` FK cascade, unique `email` string(255), `status` string(20) (`reserved`/`current`/`pending`/`previous`), nullable `verified_at`, timestamps, index `(user_id, status)` |
+| `user_invitations` | Invitation records | `id`, nullable `user_id` FK `nullOnDelete`, nullable `invited_email`, nullable unique `token_hash` char(64), `expires_at`, nullable `accepted_at`/`revoked_at`, nullable `created_by` FK `nullOnDelete`, `method` default `invitation_link`, `acceptance_flow` default `password_setup_only`, `credential_generation` default 1, nullable `recovery_code_hash`/`recovery_code_expires_at`, `recovery_attempts` default 0, nullable `recovery_locked_until`, `sent_count` default 0, nullable `last_sent_at`, nullable `cancelled_reason`, nullable `cancelled_by` FK `nullOnDelete`, nullable `expired_notified_at`, timestamps, index `(invited_email, cancelled_reason)` |
+| `invitation_link_requests` | Emailed invitation links | `id`, `user_invitation_id` FK cascade, `recipient_email`, `credential_generation`, `method`, unique `token_hash` char(64), `expires_at`, nullable `consumed_at`, nullable `requested_by` FK `nullOnDelete`, nullable `ip_address` string(45), nullable `delivery_id` FK `notification_deliveries` `nullOnDelete`, timestamps |
+| `email_verification_requests` | Activation/email-change tokens | `id`, `user_id` FK cascade, `purpose` string(30), `email`, unique `token_hash` char(64), `state` string(20) default `issued`, `expires_at`, nullable `issued_at`, nullable `requested_ip` string(45), `failed_attempts` default 0, nullable `consumed_at`/`expired_at`/`invalidated_at`, timestamps, indexes `(user_id, issued_at)`, `(requested_ip, issued_at)`, partial unique `(user_id, purpose) WHERE state = 'issued'` |
+| `email_verification_attempt_counters` | Verification lockout | `id`, `user_id` FK cascade, `purpose` string(30), `failed_attempts` default 0, nullable `locked_until`, timestamps, unique `(user_id, purpose)` |
+| `password_reset_requests` | Forced reset tokens | `id`, `user_id` FK cascade, unique `token_hash` char(64), `state` string(20) default `issued`, `failed_attempts` unsigned int default 0, `expires_at`, nullable `consumed_at`/`expired_at`/`invalidated_at`, timestamps, partial unique `(user_id) WHERE state = 'issued'` |
+| `oauth_auth_codes` / `oauth_access_tokens` / `oauth_refresh_tokens` / `oauth_clients` / `oauth_device_codes` | Passport tables | Published Passport migrations; connection follows `config('passport.connection')`; device/password/implicit grants disabled |
+| `service_client_permissions` | Machine client permissions | `id`, `oauth_client_id` UUID FK to `oauth_clients.id` cascade, `permission` string, timestamps, unique `(oauth_client_id, permission)`; connection follows `config('passport.connection')` |
 
 ### UAC invariants
 
@@ -302,7 +314,10 @@ This section records the current UAC design.
 - Deny bits override allow bits across all assigned levels: `(allow & ~deny) & 2047`.
 - Two-factor secrets and hashed recovery codes live in `user_two_factor_authentications`, never on `users`; TOTP uses RFC 6238 SHA-1 (6 digits, 30s, ±1 window), replay is rejected with `last_used_timestep`, and backup codes are single-use.
 - Roles are presets: `user_role_levels` defines the preset; assigned users receive the same levels, and changed users are force-logged-out on their next request.
-- Stock `users` is never reshaped with UAC-specific columns.
+- `users` carries only stock Laravel columns plus the approved lifecycle columns `account_status`, `password_reset_required`, and nullable `name`; UAC authorization, 2FA, notification, and account-token data live in separate tables. The legacy-account backfill marks existing users active/verified and registers their current email without touching credentials, levels, roles, 2FA, sessions, or remember tokens.
+- Account lifecycle tokens and recovery codes are stored only as HMAC-SHA256 hashes (`*_hash`); raw values exist only in the emailed link/code and must never be persisted, logged, audited, or placed in delivery context. One outstanding email-verification request per `(user_id, purpose)` and one outstanding password-reset request per `user_id` are enforced by partial unique indexes.
+- `system_settings` holds runtime account settings under the `accounts.*` keys (expiration minutes, IP hourly limit, runtime enabled toggle); effective enablement requires both `config('uac.email_verification.enabled')` and the runtime toggle.
+- Passport/OAuth tables and `service_client_permissions` are independent of the email-verification toggle; machine clients are read-only (`system-settings:read` scope plus `system-settings.read` permission).
 - Do not invent requirements or silently add tables, columns, permissions, or levels.
 
 ## 12. AI response format for every schema task

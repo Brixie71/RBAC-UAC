@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Models\UserLevel;
 use App\Models\UserLevelAssignment;
 use App\Models\UserNotification;
+use App\Models\UserNotificationPreference;
 use Database\Seeders\UacFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class NotificationInboxTest extends TestCase
@@ -39,6 +41,485 @@ class NotificationInboxTest extends TestCase
         $response->assertSeeText('Fresh addition');
         $response->assertSeeText('Old news');
         $response->assertSeeText('Earlier');
+    }
+
+    public function test_the_bell_exposes_the_users_popup_display_preferences(): void
+    {
+        $user = $this->userWithHomeAccess();
+
+        UserNotificationPreference::query()->create([
+            'user_id' => $user->getKey(),
+            'notification_popup_duration_seconds' => 10,
+            'notification_popup_enabled' => false,
+            'notification_popup_stack_size' => 5,
+            'notification_popup_width_px' => 512,
+            'notification_sound' => 'ping',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('view.Home.php'))
+            ->assertOk()
+            ->assertSee('data-popup-duration="10"', false)
+            ->assertSee('data-popup-enabled="false"', false)
+            ->assertSee('data-popup-stack="5"', false)
+            ->assertSee('data-popup-width="512"', false)
+            ->assertSee('data-popup-sound="ping"', false);
+    }
+
+    public function test_the_bell_defaults_to_five_seconds_three_cards_and_the_chime(): void
+    {
+        $user = $this->userWithHomeAccess();
+
+        $this->actingAs($user)
+            ->get(route('view.Home.php'))
+            ->assertOk()
+            ->assertSee('data-popup-duration="5"', false)
+            ->assertSee('data-popup-enabled="true"', false)
+            ->assertSee('data-popup-stack="3"', false)
+            ->assertSee('data-popup-width="448"', false)
+            ->assertSee('data-popup-sound="chime"', false);
+    }
+
+    public function test_delivered_entries_are_excluded_from_the_bell_and_delta_feed(): void
+    {
+        $user = $this->userWithHomeAccess();
+
+        $received = UserNotification::factory()->for($user)->create(['title' => 'Incoming notification']);
+        UserNotification::factory()->for($user)->read()->create([
+            'sender_id' => $user->getKey(),
+            'title' => 'My delivered announcement',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('view.Home.php'))
+            ->assertOk()
+            ->assertSee('Incoming notification')
+            ->assertDontSee('My delivered announcement')
+            ->assertSeeText('1 unread')
+            ->assertSee('href="'.route('notifications.index').'"', false);
+
+        $this->actingAs($user)
+            ->getJson(route('notifications.feed'))
+            ->assertOk()
+            ->assertJsonPath('unread', 1)
+            ->assertJsonPath('max_id', (int) $received->getKey())
+            ->assertJsonCount(1, 'items');
+    }
+
+    public function test_all_notifications_page_shows_received_and_delivered_history_with_sender_username(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $other = User::factory()->create(['name' => 'Sender Person']);
+
+        UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $other->getKey(),
+            'title' => 'Team update',
+            'body' => 'Received from another account.',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->create([
+            'sender_id' => $viewer->getKey(),
+            'title' => 'My announcement',
+            'body' => 'Delivered from my own account.',
+        ]);
+        UserNotification::factory()->for($other)->create([
+            'title' => 'Private notification',
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Notification center')
+            ->assertSee('Inbox')
+            ->assertSee('All Notifications')
+            ->assertSee('Username')
+            ->assertSee('Type')
+            ->assertSee('Sender Person')
+            ->assertSee('Team update')
+            ->assertSee('Received')
+            ->assertSee($viewer->name)
+            ->assertSee('My announcement')
+            ->assertSee('Delivered')
+            ->assertDontSee('Private notification');
+    }
+
+    public function test_the_inbox_unread_filter_shows_only_unread_received_notifications(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $other = User::factory()->create();
+
+        UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $other->getKey(),
+            'title' => 'Unread item',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->create([
+            'sender_id' => $other->getKey(),
+            'title' => 'Read item',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->create([
+            'sender_id' => $viewer->getKey(),
+            'title' => 'Delivered item',
+        ]);
+
+        $response = $this->actingAs($viewer)
+            ->get(route('notifications.index', ['filter' => 'unread']));
+
+        $response->assertOk();
+        $unreadMain = $this->mainContent($response->getContent());
+        $this->assertStringContainsString('Unread item', $unreadMain);
+        $this->assertStringNotContainsString('Read item', $unreadMain);
+        $this->assertStringNotContainsString('Delivered item', $unreadMain);
+
+        $response = $this->actingAs($viewer)
+            ->get(route('notifications.index', ['filter' => 'all']));
+
+        $response->assertOk();
+        $allMain = $this->mainContent($response->getContent());
+        $this->assertStringContainsString('Unread item', $allMain);
+        $this->assertStringContainsString('Read item', $allMain);
+        $this->assertStringContainsString('Delivered item', $allMain);
+    }
+
+    public function test_the_inbox_starred_filter_shows_only_starred_notifications(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $other = User::factory()->create();
+
+        UserNotification::factory()->for($viewer)->starred()->create([
+            'sender_id' => $other->getKey(),
+            'title' => 'Starred unread',
+        ]);
+        UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $other->getKey(),
+            'title' => 'Unstarred unread',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->starred()->create([
+            'sender_id' => $other->getKey(),
+            'title' => 'Starred read',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->create([
+            'sender_id' => $other->getKey(),
+            'title' => 'Unstarred read',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->starred()->create([
+            'sender_id' => $viewer->getKey(),
+            'title' => 'Delivered starred',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->create([
+            'sender_id' => $viewer->getKey(),
+            'title' => 'Delivered unstarred',
+        ]);
+        UserNotification::factory()->for($other)->starred()->create([
+            'title' => 'Private starred',
+        ]);
+
+        $response = $this->actingAs($viewer)
+            ->get(route('notifications.index', ['filter' => 'starred']));
+
+        $response->assertOk()
+            ->assertSee('Unread')
+            ->assertSee('Starred')
+            ->assertSee('href="'.route('notifications.index', ['filter' => 'starred']).'"', false);
+
+        $starredMain = $this->mainContent($response->getContent());
+        $this->assertStringContainsString('Starred unread', $starredMain);
+        $this->assertStringContainsString('Starred read', $starredMain);
+        $this->assertStringContainsString('Delivered starred', $starredMain);
+        $this->assertStringNotContainsString('Unstarred unread', $starredMain);
+        $this->assertStringNotContainsString('Unstarred read', $starredMain);
+        $this->assertStringNotContainsString('Delivered unstarred', $starredMain);
+        $this->assertStringNotContainsString('Private starred', $starredMain);
+
+        $allResponse = $this->actingAs($viewer)
+            ->get(route('notifications.index', ['filter' => 'all']));
+        $allMain = $this->mainContent($allResponse->getContent());
+        $this->assertStringContainsString('Starred unread', $allMain);
+        $this->assertStringContainsString('Unstarred unread', $allMain);
+        $this->assertStringContainsString('Starred read', $allMain);
+        $this->assertStringContainsString('Unstarred read', $allMain);
+        $this->assertStringContainsString('Delivered starred', $allMain);
+        $this->assertStringContainsString('Delivered unstarred', $allMain);
+
+        $unreadResponse = $this->actingAs($viewer)
+            ->get(route('notifications.index', ['filter' => 'unread']));
+        $unreadMain = $this->mainContent($unreadResponse->getContent());
+        $this->assertStringContainsString('Starred unread', $unreadMain);
+        $this->assertStringContainsString('Unstarred unread', $unreadMain);
+        $this->assertStringNotContainsString('Starred read', $unreadMain);
+        $this->assertStringNotContainsString('Unstarred read', $unreadMain);
+    }
+
+    public function test_a_user_can_toggle_a_star_only_on_their_own_notifications(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $other = $this->userWithHomeAccess();
+        $notification = UserNotification::factory()->for($viewer)->create([
+            'title' => 'Important update',
+        ]);
+        $otherNotification = UserNotification::factory()->for($other)->create();
+
+        $this->actingAs($viewer)
+            ->post(route('notifications.star', $otherNotification))
+            ->assertNotFound();
+
+        $this->assertFalse($otherNotification->fresh()->isStarred());
+
+        $this->actingAs($viewer)
+            ->from(route('notifications.index'))
+            ->post(route('notifications.star', $notification))
+            ->assertRedirect(route('notifications.index'))
+            ->assertSessionHas('status', 'Notification starred.');
+
+        $this->assertTrue($notification->fresh()->isStarred());
+
+        $this->actingAs($viewer)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('aria-label="Remove Important update from starred"', false)
+            ->assertSee('fill="currentColor"', false);
+
+        $this->actingAs($viewer)
+            ->from(route('notifications.index'))
+            ->post(route('notifications.star', $notification))
+            ->assertRedirect(route('notifications.index'))
+            ->assertSessionHas('status', 'Notification removed from starred.');
+
+        $this->assertFalse($notification->fresh()->isStarred());
+    }
+
+    public function test_the_inbox_has_a_view_modal_for_notification_details(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $other = User::factory()->create(['name' => 'Sender Person']);
+
+        UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $other->getKey(),
+            'title' => 'Subject line',
+            'body' => 'Message details.',
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('data-notification-view', false)
+            ->assertSee('aria-label="View Subject line"', false)
+            ->assertSee('data-title="Subject line"', false)
+            ->assertSee('data-body="Message details."', false)
+            ->assertSee('data-username="Sender Person"', false)
+            ->assertSee('id="inbox-notification-modal"', false)
+            ->assertSee('data-inbox-modal-title', false)
+            ->assertSee('data-inbox-modal-body', false)
+            ->assertSee('data-inbox-modal-username', false)
+            ->assertSee('data-inbox-modal-created', false)
+            ->assertSee('aria-label="Close notification"', false)
+            ->assertSeeText('Username:')
+            ->assertSeeText('Date:');
+    }
+
+    public function test_the_inbox_search_filters_by_title_message_or_sender_name(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $alice = User::factory()->create(['name' => 'Alice Sender']);
+        $bob = User::factory()->create(['name' => 'Bob Sender']);
+
+        UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $alice->getKey(),
+            'title' => 'Release notes',
+            'body' => 'Deployment finished on schedule.',
+        ]);
+        UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $bob->getKey(),
+            'title' => 'Password changed',
+            'body' => 'Your account password was updated.',
+        ]);
+
+        $response = $this->actingAs($viewer)
+            ->get(route('notifications.index', ['q' => 'Alice']));
+
+        $response->assertOk();
+        $senderMain = $this->mainContent($response->getContent());
+        $this->assertStringContainsString('Release notes', $senderMain);
+        $this->assertStringNotContainsString('Password changed', $senderMain);
+
+        $response = $this->actingAs($viewer)
+            ->get(route('notifications.index', ['q' => 'Deployment']));
+
+        $response->assertOk();
+        $bodyMain = $this->mainContent($response->getContent());
+        $this->assertStringContainsString('Release notes', $bodyMain);
+        $this->assertStringNotContainsString('Password changed', $bodyMain);
+    }
+
+    public function test_the_inbox_supports_rows_per_page_and_renders_iconized_row_actions_in_responsive_cards(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $sender = User::factory()->create(['name' => 'Paged Sender']);
+
+        UserNotification::factory()->for($viewer)->count(25)->create([
+            'sender_id' => $sender->getKey(),
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('notifications.index', ['filter' => 'all', 'per_page' => 40]))
+            ->assertOk()
+            ->assertSee('Rows per page')
+            ->assertSee('id="notification-per-page"', false)
+            ->assertSee('name="per_page" value="40"', false)
+            ->assertSee('Showing 1&ndash;25 of', false)
+            ->assertSee('data-notification-view', false)
+            ->assertSee('class="space-y-3 md:hidden"', false);
+
+        $this->actingAs($viewer)
+            ->get(route('notifications.index', ['filter' => 'all']))
+            ->assertOk()
+            ->assertSee('Showing 1&ndash;20 of', false);
+    }
+
+    public function test_the_inbox_filters_by_date_time_range_in_manila_time(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $sender = User::factory()->create(['name' => 'Schedule Sender']);
+
+        $included = UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $sender->getKey(),
+            'title' => 'Included inbox marker',
+        ]);
+        $included->created_at = Carbon::parse('2026-12-16 10:00:00', 'Asia/Manila')->utc();
+        $included->save();
+
+        $afternoon = UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $sender->getKey(),
+            'title' => 'Afternoon inbox marker',
+        ]);
+        $afternoon->created_at = Carbon::parse('2026-12-16 13:00:00', 'Asia/Manila')->utc();
+        $afternoon->save();
+
+        $excluded = UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $sender->getKey(),
+            'title' => 'Excluded inbox marker',
+        ]);
+        $excluded->created_at = Carbon::parse('2026-12-14 10:00:00', 'Asia/Manila')->utc();
+        $excluded->save();
+
+        $response = $this->actingAs($viewer)
+            ->get(route('notifications.index', [
+                'filter' => 'all',
+                'date_from' => '2026-12-16 00:00',
+                'date_to' => '2026-12-16 11:59',
+            ]));
+
+        $response->assertOk()
+            ->assertSee('data-flatpickr', false)
+            ->assertSee('name="date_from"', false)
+            ->assertSee('name="date_to"', false)
+            ->assertSee('enableTime: true', false)
+            ->assertSee('defaultHour: 0', false)
+            ->assertSee('defaultMinute: 0', false)
+            ->assertSee('value="2026-12-16 00:00"', false);
+
+        $main = $this->mainContent($response->getContent());
+        $this->assertStringContainsString('Included inbox marker', $main);
+        $this->assertStringNotContainsString('Afternoon inbox marker', $main);
+        $this->assertStringNotContainsString('Excluded inbox marker', $main);
+        $this->assertStringContainsString('date_from=2026-12-16', $response->getContent());
+
+        $afternoonResponse = $this->actingAs($viewer)
+            ->get(route('notifications.index', [
+                'date_from' => '2026-12-16 12:00',
+                'date_to' => '2026-12-16 23:59',
+            ]));
+
+        $afternoonResponse->assertOk();
+        $afternoonMain = $this->mainContent($afternoonResponse->getContent());
+        $this->assertStringContainsString('Afternoon inbox marker', $afternoonMain);
+        $this->assertStringNotContainsString('Included inbox marker', $afternoonMain);
+        $this->assertStringNotContainsString('Excluded inbox marker', $afternoonMain);
+
+        $emptyResponse = $this->actingAs($viewer)
+            ->get(route('notifications.index', [
+                'date_from' => '2026-12-20 00:00',
+                'date_to' => '2026-12-20 23:59',
+            ]));
+
+        $emptyResponse->assertOk();
+        $emptyMain = $this->mainContent($emptyResponse->getContent());
+        $this->assertStringContainsString('No matching notifications', $emptyMain);
+        $this->assertStringContainsString('No notifications match your current search or date filters.', $emptyMain);
+    }
+
+    public function test_a_user_can_mark_a_notification_read_from_the_notification_center(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $notification = UserNotification::factory()->for($viewer)->create();
+
+        $this->actingAs($viewer)
+            ->from(route('notifications.index'))
+            ->post(route('notifications.read', $notification))
+            ->assertRedirect(route('notifications.index'))
+            ->assertSessionHas('status', 'Notification marked as read.');
+
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_a_user_can_delete_only_their_own_notifications(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $other = $this->userWithHomeAccess();
+        $ownNotification = UserNotification::factory()->for($viewer)->create();
+        $otherNotification = UserNotification::factory()->for($other)->create();
+
+        $this->actingAs($viewer)
+            ->delete(route('notifications.destroy', $otherNotification))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('user_notifications', ['id' => $otherNotification->getKey()]);
+
+        $this->actingAs($viewer)
+            ->from(route('notifications.index'))
+            ->delete(route('notifications.destroy', $ownNotification))
+            ->assertRedirect(route('notifications.index'))
+            ->assertSessionHas('status', 'Notification deleted.');
+
+        $this->assertDatabaseMissing('user_notifications', ['id' => $ownNotification->getKey()]);
+    }
+
+    public function test_the_sent_tab_requires_notification_list_permission(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $admin = $this->makeAdmin();
+
+        $this->actingAs($viewer)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Inbox')
+            ->assertDontSee(route('list.Notifications.php'), false)
+            ->assertDontSee('Send notification');
+
+        $this->actingAs($admin)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Inbox')
+            ->assertSee('Sent')
+            ->assertSee(route('list.Notifications.php'), false)
+            ->assertDontSee('Send notification');
+    }
+
+    public function test_the_bell_exposes_unread_items_for_the_initial_popup(): void
+    {
+        $user = $this->userWithHomeAccess();
+        $notification = UserNotification::factory()->for($user)->create([
+            'title' => 'Deploy finished',
+            'body' => 'Version 2 is live.',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('view.Home.php'))
+            ->assertOk()
+            ->assertSee('data-user-id="'.$user->getKey().'"', false)
+            ->assertSee('data-last-notification-id="'.$notification->getKey().'"', false)
+            ->assertSee('data-notification-id="'.$notification->getKey().'"', false)
+            ->assertSee('data-unread="true"', false)
+            ->assertSee('data-title="Deploy finished"', false)
+            ->assertSee('data-body="Version 2 is live."', false);
     }
 
     public function test_the_bell_badge_is_hidden_when_nothing_is_unread(): void
@@ -103,6 +584,24 @@ class NotificationInboxTest extends TestCase
         $this->assertNull($strangerNotification->fresh()->read_at);
     }
 
+    public function test_mark_all_read_can_update_the_panel_without_a_page_reload(): void
+    {
+        $recipient = $this->userWithHomeAccess();
+        $other = User::factory()->create();
+
+        $received = UserNotification::factory()->for($recipient)->create();
+        UserNotification::factory()->for($other)->create();
+
+        $this->actingAs($recipient)
+            ->postJson(route('notifications.read-all'))
+            ->assertOk()
+            ->assertJson(['unread' => 0]);
+
+        $this->assertNotNull($received->fresh()->read_at);
+        $this->assertSame(0, $recipient->userNotifications()->received()->unread()->count());
+        $this->assertSame(1, $other->userNotifications()->unread()->count());
+    }
+
     public function test_the_feed_returns_only_notifications_newer_than_the_cursor(): void
     {
         $recipient = $this->userWithHomeAccess();
@@ -127,8 +626,11 @@ class NotificationInboxTest extends TestCase
         $notification = UserNotification::factory()->create();
 
         $this->getJson(route('notifications.feed'))->assertUnauthorized();
+        $this->get(route('notifications.index'))->assertRedirect(route('login'));
         $this->post(route('notifications.read-all'))->assertRedirect(route('login'));
         $this->post(route('notifications.read', $notification))->assertRedirect(route('login'));
+        $this->post(route('notifications.star', $notification))->assertRedirect(route('login'));
+        $this->delete(route('notifications.destroy', $notification))->assertRedirect(route('login'));
     }
 
     public function test_marking_a_notification_read_twice_keeps_the_first_timestamp(): void
@@ -145,6 +647,21 @@ class NotificationInboxTest extends TestCase
         $this->assertTrue($firstReadAt->equalTo($notification->fresh()->read_at));
     }
 
+    private function makeAdmin(): User
+    {
+        $user = User::factory()->create();
+        $level = UserLevel::query()->findOrFail(UserLevel::ADMIN_ID);
+
+        UserLevelAssignment::query()->create([
+            'system_id' => $level->system_id,
+            'user_id' => $user->getKey(),
+            'user_level_id' => UserLevel::ADMIN_ID,
+            'assigned_by' => $user->getKey(),
+        ]);
+
+        return $user;
+    }
+
     private function userWithHomeAccess(): User
     {
         $user = User::factory()->create();
@@ -158,6 +675,15 @@ class NotificationInboxTest extends TestCase
         ]);
 
         return $user;
+    }
+
+    private function mainContent(string $html): string
+    {
+        if (preg_match('/<main\b[^>]*>(.*?)<\/main>/s', $html, $matches) !== 1) {
+            return '';
+        }
+
+        return $matches[1];
     }
 
     private function badgeTag(string $html): string

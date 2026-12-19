@@ -27,6 +27,13 @@ class NotificationDeliveryHistoryController extends Controller
     private const PAGE_SIZE = 20;
 
     /**
+     * Rows per page offered by the delivery history.
+     *
+     * @var array<int, int>
+     */
+    private const PER_PAGE_OPTIONS = [20, 40, 60];
+
+    /**
      * Notification types with a resend path.
      */
     private const RETRYABLE_TYPES = [
@@ -47,10 +54,15 @@ class NotificationDeliveryHistoryController extends Controller
             'type' => ['nullable', 'string', 'max:100'],
         ]);
 
+        $requestedPerPage = (int) $request->query('per_page', self::PAGE_SIZE);
+        $perPage = in_array($requestedPerPage, self::PER_PAGE_OPTIONS, true)
+            ? $requestedPerPage
+            : self::PAGE_SIZE;
+
         $deliveries = $this->filteredQuery($filters)
             ->with(['retries', 'user'])
             ->orderByDesc('id')
-            ->paginate(self::PAGE_SIZE)
+            ->paginate($perPage)
             ->withQueryString();
 
         $types = NotificationDelivery::query()
@@ -70,7 +82,10 @@ class NotificationDeliveryHistoryController extends Controller
             'deliveries' => $deliveries,
             'types' => $types,
             'filters' => $filters,
-            'hasFilters' => collect($filters)->some(fn ($value): bool => $value !== null && $value !== ''),
+            'hasFilters' => collect($filters)->some(fn ($value): bool => $value !== null && $value !== '')
+                || $perPage !== self::PAGE_SIZE,
+            'perPage' => $perPage,
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
             'retryableTypes' => self::RETRYABLE_TYPES,
             'maxRetries' => NotificationDeliveryRetryService::MAX_MANUAL_RETRIES,
             'retryableIds' => $retryableIds,
@@ -79,6 +94,7 @@ class NotificationDeliveryHistoryController extends Controller
                 'Notifications.php',
                 Allow::ADMIN,
             ),
+            'canViewSent' => true,
         ]);
     }
 

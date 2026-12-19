@@ -19,7 +19,8 @@ The scope covers the approved UAC authorization foundation:
 - Reserved levels `-2` Default and `-1` Administrator.
 - Role presets through `user_roles`, `user_role_levels`, and `user_role_assignments`.
 - Systems and optional modules through `systems` and `user_level_module`.
-- Audit trail rows in `audit_logs` and the stock `users` relations.
+- Audit trail rows in `audit_logs` and the `users` relations (including account-lifecycle relations).
+- Account lifecycle and OAuth models: `SystemSetting`, `UserEmailAddress`, `UserInvitation`, `InvitationLinkRequest`, `EmailVerificationRequest`, `EmailVerificationAttemptCounter`, `PasswordResetRequest`, and `ServiceClientPermission`.
 
 ## 2. Definition of Completion
 
@@ -81,6 +82,18 @@ The actual repository migrations remain authoritative.
 | User | Has one role assignment | `roleAssignment(): HasOne` | `user_role_assignments.user_id` |
 | User | Has one 2FA record | `twoFactorAuthentication(): HasOne` | `user_two_factor_authentications.user_id` |
 | UserTwoFactorAuthentication | Belongs to user | `user(): BelongsTo` | `user_two_factor_authentications.user_id` |
+| User | Has notifications | `userNotifications(): HasMany` | `user_notifications.user_id` |
+| User | Has delivery history | `notificationDeliveries(): HasMany` | `notification_deliveries.user_id` |
+| User | Has notification preference | `notificationPreference(): HasOne` | `user_notification_preferences.user_id` |
+| User | Has invitations | `invitations(): HasMany` | `user_invitations.user_id` |
+| User | Has email addresses | `emailAddresses(): HasMany` | `user_email_addresses.user_id` |
+| User | Has verification requests | `emailVerificationRequests(): HasMany` | `email_verification_requests.user_id` |
+| User | Has password reset requests | `passwordResetRequests(): HasMany` | `password_reset_requests.user_id` |
+| UserInvitation | Belongs to user/creator/canceller | `user()/createdBy()/cancelledBy(): BelongsTo` | `user_invitations.*` |
+| UserInvitation | Has link requests | `linkRequests(): HasMany` | `invitation_link_requests.user_invitation_id` |
+| InvitationLinkRequest | Belongs to invitation/user/delivery | `invitation()/requestedBy()/delivery(): BelongsTo` | `invitation_link_requests.*` |
+| UserEmailAddress / EmailVerificationRequest / EmailVerificationAttemptCounter / PasswordResetRequest | Belongs to user | `user(): BelongsTo` | `*.user_id` |
+| ServiceClientPermission | Belongs to OAuth client | `oauthClient(): BelongsTo` | `service_client_permissions.oauth_client_id` |
 
 ### 4.1 Relationship Semantics
 
@@ -153,8 +166,9 @@ Do not change deletion behavior casually. Any future schema correction must use 
 - `AuditLog` casts `old_values` and `new_values` to arrays and exposes nullable `actor()`.
 
 ### 6.6 User
-- `User` keeps the stock `users` table and attribute configuration; UAC adds only `levelAssignments()`, `levels()`, `roleAssignment()`, and `twoFactorAuthentication()`.
-- Do not add a `user_levels` CSV column, role column, 2FA columns, or UAC profile columns to `users`.
+- `User` uses `HasApiTokens`, `HasFactory`, and `Notifiable`; `users` carries stock Laravel columns plus approved lifecycle columns (`account_status`, `password_reset_required`, nullable `name`). Lifecycle columns are written through actions/services, not request mass assignment.
+- UAC relationships on `User`: `levelAssignments()`, `levels()`, `roleAssignment()`, `twoFactorAuthentication()`, `userNotifications()`, `notificationDeliveries()`, `notificationPreference()`, `invitations()`, `emailAddresses()`, `emailVerificationRequests()`, and `passwordResetRequests()`.
+- Do not add a `user_levels` CSV column, role column, 2FA columns, or unapproved UAC profile columns to `users`.
 
 ### 6.7 UserTwoFactorAuthentication
 - `UserTwoFactorAuthentication` uses non-incrementing `user_id` primary key and belongs to `User`.
@@ -231,7 +245,7 @@ Do not report tests as passing unless the command was executed and its output ob
 - Effective level changes force logout on the next request; unchanged saves do not.
 - Backend permission middleware must enforce permissions; hiding navigation is not a security mechanism.
 - Do not add a config-level break-glass account or hardcode level IDs in presentation code.
-- Stock `users` is not reshaped with UAC-specific columns.
+- `users` carries only the approved lifecycle columns (`account_status`, `password_reset_required`, nullable `name`) plus stock Laravel columns; existing users are backfilled active/verified/current without touching credentials, levels, roles, 2FA, or sessions.
 
 Do not add other domain models as part of relationship cleanup without separate approval.
 
@@ -246,7 +260,8 @@ Do not add other domain models as part of relationship cleanup without separate 
 | Audit logging | Implemented through `audit_logs` rows written inside service transactions |
 | Force logout | Implemented through remember-token rotation, cache revocation stamp, and session purge |
 | Two-factor authentication | Implemented TOTP (RFC 6238 SHA-1, 6 digits, 30s, ±1 window) with replay guard, encrypted secret storage, single-use hashed backup codes, forced setup, and pending-session challenge/setup controllers; disabled by default via `UAC_TWO_FACTOR_ENABLED` |
-| API/SPA authentication | Not part of UAC |
+| API/SPA authentication | Laravel Passport OAuth (`api` guard, authorization-code PKCE + client credentials, `/oauth/*` routes) and `/api/v1/system-settings/*` endpoints are implemented; no client-management UI or SPA frontend |
+| Account lifecycle | Invitations/activation/recovery, email verification/change, forced password reset, self-service profile, and settings are implemented behind `UAC_EMAIL_VERIFICATION_ENABLED` + runtime toggle; existing users backfilled active/verified |
 | Org-chain / reporting hierarchy | Not part of UAC |
 
 Do not silently resolve deferred decisions in code.
@@ -256,7 +271,7 @@ Do not silently resolve deferred decisions in code.
 - [ ] Read `.ai/rules/index.md` and all applicable rule files.
 - [ ] Read the Eloquent relationship and model-exception guide.
 - [ ] Inspected actual model files and applied migrations.
-- [ ] Verified System, UserLevelModule, UserLevel, UserLevelPermission, UserLevelAssignment, UserRole, UserRoleAssignment, UserTwoFactorAuthentication, AuditLog, and User relationships.
+- [ ] Verified System, UserLevelModule, UserLevel, UserLevelPermission, UserLevelAssignment, UserRole, UserRoleAssignment, UserTwoFactorAuthentication, account-lifecycle models, ServiceClientPermission, AuditLog, and User relationships.
 - [ ] Verified required pivot fields and timestamps (no timestamps on `user_role_levels`).
 - [ ] Reviewed mass-assignment safety.
 - [ ] Reviewed relationship test coverage.

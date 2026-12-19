@@ -1,0 +1,6 @@
+{
+  "0": "Illuminate\\Database\\Eloquent\\Factories\\Factory",
+  "2": "Illuminate\\Database\\Schema\\Blueprint",
+  "4": "UserFactory.php",
+  "7": "2026_12_17_164943_add_starred_to_user_notifications_table.php"
+}
