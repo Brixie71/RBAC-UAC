@@ -1,0 +1,17 @@
+{
+  "2": "AnnouncementControllerTest.php",
+  "3": "TwoFactorAuthenticatorTest",
+  "4": "NotificationInboxTest",
+  "5": "TwoFactorLoginTest",
+  "6": "NotificationDeliveryHistoryTest",
+  "7": "UserControllerTest",
+  "9": "AnnouncementControllerTest",
+  "10": "PermissionResolverTest",
+  "11": "AccessServiceTest",
+  "12": "AuditLogControllerTest",
+  "14": "NotificationModelsTest",
+  "15": "PermissionMiddlewareTest",
+  "16": "AuthenticationTest",
+  "17": "AccessControllerTest",
+  "18": "TwoFactorServiceTest"
+}

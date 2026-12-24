@@ -1,0 +1,20 @@
+{
+  "console.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588007.26946,
+    "ast_hash": "3c6ce2e6d16444282b24a9aa63885563",
+    "semantic_hash": "3c6ce2e6d16444282b24a9aa63885563"
+  },
+  "web.php": {
+    "mtime": 1797818430.7856975,
+    "seen": 1797819035.0342486,
+    "ast_hash": "7531bc40a02d375cd298a73bb669115c",
+    "semantic_hash": ""
+  },
+  "api.php": {
+    "mtime": 1797641764.3736048,
+    "seen": 1797641815.5148287,
+    "ast_hash": "95efbccfa169c09a891b5bedaa92052c",
+    "semantic_hash": ""
+  }
+}

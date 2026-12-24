@@ -1,0 +1,41 @@
+{
+  "communities": {
+    "0": [
+      "app_http_controllers_announcementcontroller",
+      "app_http_controllers_auditlogcontroller",
+      "app_http_controllers_auth_logincontroller",
+      "app_http_controllers_auth_twofactorchallengecontroller",
+      "app_http_controllers_auth_twofactorsetupcontroller",
+      "app_http_controllers_homecontroller",
+      "app_http_controllers_notificationdeliveryhistorycontroller",
+      "app_http_controllers_notificationinboxcontroller",
+      "app_http_controllers_notificationsettingscontroller",
+      "app_http_controllers_roleaccesscontroller",
+      "app_http_controllers_useraccesscontroller",
+      "app_http_controllers_usercontroller",
+      "illuminate_support_facades_route",
+      "web",
+      "web_closure_1",
+      "web_closure_2"
+    ],
+    "1": [
+      "console",
+      "console_closure_1",
+      "illuminate_foundation_inspiring",
+      "illuminate_support_facades_artisan"
+    ]
+  },
+  "cohesion": {
+    "0": 0.125,
+    "1": 0.5
+  },
+  "gods": [],
+  "surprises": [],
+  "questions": [
+    {
+      "type": "low_cohesion",
+      "question": "Should `web.php` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.125 - nodes in this community are weakly interconnected."
+    }
+  ]
+}

@@ -1,17 +1,17 @@
-# Graph Report - resources  (2026-12-19)
+# Graph Report - resources  (2026-12-24)
 
 ## Corpus Check
-- 63 files · ~28,953 words
+- 76 files · ~38,625 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 1 file(s) not represented in the graph (top: (none) 1)
+- Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
 ## Summary
-- 94 nodes · 34 edges · 60 communities (2 shown, 58 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
+- 139 nodes · 98 edges · 69 communities (7 shown, 62 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `35754e3a`
+- Built from commit: `20c7dcaa`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -28,27 +28,30 @@
 - login.blade.php
 - two-factor-challenge.blade.php
 - two-factor-setup.blade.php
-- home.blade.php
-- app.blade.php
+- roles/create.blade.php
 - announcements.blade.php
 - settings.blade.php
 - create.blade.php
 - views/users/index.blade.php
-- partials.theme-bootstrap
+- layout-guest.blade.php
 - layouts.app
 - email-verification.blade.php
+- toast.js
+- profile/index.blade.php
+- idle.js
+- menu-order.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `layouts.app` - 2 edges
-2. `bell` - 1 edges
-3. `inboxModal` - 1 edges
-4. `notifications._inbox-actions` - 1 edges
-5. `layouts.app` - 1 edges
-6. `notifications._center-header` - 1 edges
-7. `partials.theme-bootstrap` - 1 edges
-8. `partials.theme-bootstrap` - 1 edges
-9. `layouts.app` - 1 edges
-10. `partials.theme-bootstrap` - 1 edges
+1. `wireItem()` - 7 edges
+2. `showNext()` - 6 edges
+3. `itemsOf()` - 5 edges
+4. `resetTimer()` - 4 edges
+5. `updateCountdown()` - 4 edges
+6. `labelOf()` - 4 edges
+7. `positionMessage()` - 4 edges
+8. `enqueueToast()` - 3 edges
+9. `hideWarning()` - 3 edges
+10. `sendHeartbeat()` - 3 edges
 
 ## Surprising Connections (you probably didn't know these)
 - None detected - all connections are within the same source files.
@@ -56,7 +59,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (60 total, 58 thin omitted)
+## Communities (69 total, 62 thin omitted)
 
 ### Community 1 - "notifications/index.blade.php"
 Cohesion: 0.50
@@ -64,15 +67,35 @@ Nodes (3): notifications._inbox-actions, layouts.app, notifications._center-head
 
 ### Community 2 - "access/users/edit.blade.php"
 Cohesion: 0.50
-Nodes (3): access._matrix, access.users._user-tree, layouts.app
+Nodes (3): access.users._user-tree, access._matrix, layouts.app
+
+### Community 9 - "login.blade.php"
+Cohesion: 0.53
+Nodes (4): partials.flash-toasts, partials.site-announcements, partials.theme-bootstrap, partials.theme-html-attributes
+
+### Community 39 - "layout-guest.blade.php"
+Cohesion: 0.40
+Nodes (4): partials.flash-toasts, partials.site-announcements, partials.theme-bootstrap, partials.theme-html-attributes
+
+### Community 61 - "toast.js"
+Cohesion: 0.33
+Nodes (6): dataElement, applyLayout(), enqueueToast(), queue, showNext(), themeOptions()
+
+### Community 64 - "idle.js"
+Cohesion: 0.73
+Nodes (5): hideWarning(), resetTimer(), sendHeartbeat(), showWarning(), updateCountdown()
+
+### Community 65 - "menu-order.js"
+Cohesion: 0.53
+Nodes (8): announce(), dragAfterElement(), handleOf(), itemsOf(), labelOf(), positionMessage(), syncOrder(), wireItem()
 
 ## Knowledge Gaps
-- **26 isolated node(s):** `notifications._inbox-actions`, `layouts.app`, `notifications._center-header`, `partials.theme-bootstrap`, `partials.theme-bootstrap` (+21 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 85 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **58 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **30 isolated node(s):** `layouts.app`, `layouts.app`, `layouts.app`, `notifications._center-header`, `layouts.app` (+25 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 98 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **62 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **What connects `notifications._inbox-actions`, `layouts.app`, `notifications._center-header` to the rest of the system?**
-  _26 weakly-connected nodes found - possible missing edges._
+- **What connects `layouts.app`, `layouts.app`, `layouts.app` to the rest of the system?**
+  _30 weakly-connected nodes found - possible missing edges._

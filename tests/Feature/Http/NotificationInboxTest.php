@@ -349,6 +349,73 @@ class NotificationInboxTest extends TestCase
         $this->assertStringNotContainsString('Password changed', $bodyMain);
     }
 
+    public function test_the_inbox_filters_by_read_status_delivery_and_type(): void
+    {
+        $viewer = $this->userWithHomeAccess();
+        $other = User::factory()->create();
+
+        UserNotification::factory()->for($viewer)->create([
+            'sender_id' => $other->getKey(),
+            'type' => 'access_changed',
+            'title' => 'Unread received marker',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->create([
+            'sender_id' => $other->getKey(),
+            'type' => 'access_changed',
+            'title' => 'Read received marker',
+        ]);
+        UserNotification::factory()->for($viewer)->read()->create([
+            'sender_id' => $viewer->getKey(),
+            'type' => 'password_changed',
+            'title' => 'Delivered own marker',
+        ]);
+
+        $this->actingAs($viewer)
+            ->get(route('notifications.index', ['filter' => 'all']))
+            ->assertOk()
+            ->assertSee('All read statuses')
+            ->assertSee('All entries')
+            ->assertSee('All types');
+
+        $readMain = $this->mainContent(
+            $this->actingAs($viewer)
+                ->get(route('notifications.index', ['status' => 'read']))
+                ->assertOk()
+                ->getContent()
+        );
+        $this->assertStringContainsString('Read received marker', $readMain);
+        $this->assertStringContainsString('Delivered own marker', $readMain);
+        $this->assertStringNotContainsString('Unread received marker', $readMain);
+
+        $receivedMain = $this->mainContent(
+            $this->actingAs($viewer)
+                ->get(route('notifications.index', ['delivery' => 'received']))
+                ->assertOk()
+                ->getContent()
+        );
+        $this->assertStringContainsString('Unread received marker', $receivedMain);
+        $this->assertStringContainsString('Read received marker', $receivedMain);
+        $this->assertStringNotContainsString('Delivered own marker', $receivedMain);
+
+        $deliveredMain = $this->mainContent(
+            $this->actingAs($viewer)
+                ->get(route('notifications.index', ['delivery' => 'delivered']))
+                ->assertOk()
+                ->getContent()
+        );
+        $this->assertStringContainsString('Delivered own marker', $deliveredMain);
+        $this->assertStringNotContainsString('Read received marker', $deliveredMain);
+
+        $typeMain = $this->mainContent(
+            $this->actingAs($viewer)
+                ->get(route('notifications.index', ['type' => 'password_changed']))
+                ->assertOk()
+                ->getContent()
+        );
+        $this->assertStringContainsString('Delivered own marker', $typeMain);
+        $this->assertStringNotContainsString('Unread received marker', $typeMain);
+    }
+
     public function test_the_inbox_supports_rows_per_page_and_renders_iconized_row_actions_in_responsive_cards(): void
     {
         $viewer = $this->userWithHomeAccess();
@@ -616,9 +683,44 @@ class NotificationInboxTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('unread', 2)
             ->assertJsonPath('max_id', (int) $newer->getKey())
+            ->assertJsonPath('has_more', false)
             ->assertJsonCount(1, 'items')
             ->assertJsonPath('items.0.id', (int) $newer->getKey())
             ->assertJsonPath('items.0.read', false);
+    }
+
+    public function test_the_feed_drains_batches_forward_without_skipping_notifications(): void
+    {
+        $recipient = $this->userWithHomeAccess();
+
+        $ids = UserNotification::factory()
+            ->for($recipient)
+            ->count(7)
+            ->create()
+            ->pluck('id')
+            ->sort()
+            ->values()
+            ->all();
+
+        $first = $this->actingAs($recipient)
+            ->getJson(route('notifications.feed'));
+
+        $first->assertOk()
+            ->assertJsonPath('has_more', true)
+            ->assertJsonPath('max_id', $ids[4])
+            ->assertJsonCount(5, 'items')
+            ->assertJsonPath('items.0.id', $ids[0])
+            ->assertJsonPath('items.4.id', $ids[4]);
+
+        $second = $this->actingAs($recipient)
+            ->getJson(route('notifications.feed', ['after' => $ids[4]]));
+
+        $second->assertOk()
+            ->assertJsonPath('has_more', false)
+            ->assertJsonPath('max_id', $ids[6])
+            ->assertJsonCount(2, 'items')
+            ->assertJsonPath('items.0.id', $ids[5])
+            ->assertJsonPath('items.1.id', $ids[6]);
     }
 
     public function test_guests_cannot_reach_the_inbox_endpoints(): void

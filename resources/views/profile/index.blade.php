@@ -27,16 +27,6 @@
             </p>
         </header>
 
-        @if ($errors->any())
-            <div role="alert" class="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
-                <ul class="list-inside list-disc space-y-1">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
         <div class="grid items-start gap-6 lg:grid-cols-2">
             <div class="{{ $cardClass }} lg:col-span-2">
                 <div class="{{ $cardHeaderClass }}">
@@ -238,13 +228,14 @@
                                 type="password"
                                 name="password"
                                 required
-                                minlength="12"
+                                minlength="{{ $passwordMinLength ?? 12 }}"
                                 maxlength="64"
                                 autocomplete="new-password"
+                                aria-describedby="password-hint"
                                 class="{{ $inputClass }}"
                             >
-                            <p class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                                At least 12 characters, including an uppercase letter, a lowercase letter, a number, and a symbol.
+                            <p id="password-hint" class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                                {{ $passwordRulesSummary ?? 'At least 12 characters, including an uppercase letter, a lowercase letter, a number, and a symbol.' }}
                             </p>
                             @error('password')
                                 <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
@@ -259,7 +250,7 @@
                                 type="password"
                                 name="password_confirmation"
                                 required
-                                minlength="12"
+                                minlength="{{ $passwordMinLength ?? 12 }}"
                                 maxlength="64"
                                 autocomplete="new-password"
                                 class="{{ $inputClass }}"

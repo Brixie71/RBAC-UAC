@@ -6,28 +6,69 @@ use App\Models\UserLevel;
 use App\Models\UserRole;
 use App\Services\Authorization\AccessMatrix;
 use App\Services\Authorization\AccessService;
+use App\Services\Theme\LayoutService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class RoleAccessController extends Controller
 {
+    /**
+     * Rows per page offered by the roles directory.
+     *
+     * @var array<int, int>
+     */
+    private const PER_PAGE_OPTIONS = [20, 40, 60];
+
     public function __construct(
         private readonly AccessService $access,
         private readonly AccessMatrix $matrix,
+        private readonly LayoutService $layout,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $requestedSearch = $request->query('search');
+        $search = is_string($requestedSearch) ? trim($requestedSearch) : '';
+
+        $requestedPerPage = $request->query('per_page');
+        $fallbackPerPage = $this->layout->tablePerPage($request->user());
+        $candidatePerPage = $requestedPerPage !== null
+            ? (int) $requestedPerPage
+            : $fallbackPerPage;
+        $perPage = in_array($candidatePerPage, self::PER_PAGE_OPTIONS, true)
+            ? $candidatePerPage
+            : $fallbackPerPage;
+
         $roles = UserRole::query()
             ->with('levels')
             ->withCount('assignments')
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $term = '%'.mb_strtolower($search).'%';
+
+                $query->where(function (Builder $query) use ($term): void {
+                    $query
+                        ->whereRaw('LOWER(role_name) LIKE ?', [$term])
+                        ->orWhereRaw('LOWER(role_description) LIKE ?', [$term]);
+                });
+            })
             ->orderBy('role_name')
-            ->get();
+            ->orderBy('role_id')
+            ->paginate($perPage)
+            ->withQueryString();
 
         return view('access.roles.index', [
             'roles' => $roles,
+            'search' => $search,
+            'perPage' => $perPage,
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
         ]);
+    }
+
+    public function create(): View
+    {
+        return view('access.roles.create');
     }
 
     public function store(Request $request): RedirectResponse

@@ -292,5 +292,29 @@
     "seen": 1797646714.826418,
     "ast_hash": "e00461907722a0708a51d207a96c8fcb",
     "semantic_hash": ""
+  },
+  "migrations/2026_12_21_000001_create_user_preferences_table.php": {
+    "mtime": 1797817521.4340124,
+    "seen": 1797819038.2385528,
+    "ast_hash": "36049be0972a1f13614a7bec7c8b186a",
+    "semantic_hash": ""
+  },
+  "migrations/2026_12_21_000002_create_app_settings_table.php": {
+    "mtime": 1797817521.4399352,
+    "seen": 1797819038.2385528,
+    "ast_hash": "c9ddb99f17e19886ae0abde1ddce583f",
+    "semantic_hash": ""
+  },
+  "migrations/2026_12_21_000003_create_role_theme_policies_table.php": {
+    "mtime": 1797817521.4399352,
+    "seen": 1797819038.2385528,
+    "ast_hash": "0b2f4987db6b5c7c1246dfa27f940b56",
+    "semantic_hash": ""
+  },
+  "migrations/2026_12_21_000004_create_announcements_table.php": {
+    "mtime": 1797817521.4440324,
+    "seen": 1797819038.2385528,
+    "ast_hash": "8b13b181c766e66ebe9f498667ab2212",
+    "semantic_hash": ""
   }
 }

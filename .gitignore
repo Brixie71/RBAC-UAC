@@ -5,11 +5,16 @@
 .env.production
 .phpactor.json
 .phpunit.result.cache
+/.ps1
 /.fleet
 /.idea
 /.nova
 /.phpunit.cache
 /.vscode
+/.ai
+/.agents
+/.superpowers
+/.opencode
 /.zed
 /auth.json
 /node_modules
@@ -19,6 +24,8 @@
 /storage/*.key
 /storage/pail
 /vendor
+/practice
+/docs
 Homestead.json
 Homestead.yaml
 Thumbs.db

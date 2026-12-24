@@ -1,0 +1,290 @@
+{
+  "Feature/Auth/AuthenticationTest.php": {
+    "mtime": 1797428507.7347217,
+    "seen": 1797587903.2869718,
+    "ast_hash": "dad8a4b120c0e19a3d10d606c99f4477",
+    "semantic_hash": "dad8a4b120c0e19a3d10d606c99f4477"
+  },
+  "Feature/Auth/TwoFactorLoginTest.php": {
+    "mtime": 1797428507.717721,
+    "seen": 1797587903.2869718,
+    "ast_hash": "3ebea453bedde1b0cc013c9ace6c4c3f",
+    "semantic_hash": "3ebea453bedde1b0cc013c9ace6c4c3f"
+  },
+  "Feature/ExampleTest.php": {
+    "mtime": 1797419264.3633292,
+    "seen": 1797587903.2869718,
+    "ast_hash": "d27f4d4b3a40d83e81bef8fdb7a7f4bd",
+    "semantic_hash": "d27f4d4b3a40d83e81bef8fdb7a7f4bd"
+  },
+  "Feature/Http/AccessControllerTest.php": {
+    "mtime": 1797419293.2761414,
+    "seen": 1797587903.2869718,
+    "ast_hash": "e21b6035e0a7159d04211c33cb99327f",
+    "semantic_hash": "e21b6035e0a7159d04211c33cb99327f"
+  },
+  "Feature/Http/AnnouncementControllerTest.php": {
+    "mtime": 1797523355.9537427,
+    "seen": 1797587903.2869718,
+    "ast_hash": "07e6b98fa742a3b6df40aad4846ca750",
+    "semantic_hash": "07e6b98fa742a3b6df40aad4846ca750"
+  },
+  "Feature/Http/AuditLogControllerTest.php": {
+    "mtime": 1797527339.5185091,
+    "seen": 1797587903.2869718,
+    "ast_hash": "a12005c5c11e95ee8fa65b4e38922259",
+    "semantic_hash": "a12005c5c11e95ee8fa65b4e38922259"
+  },
+  "Feature/Http/NotificationDeliveryHistoryTest.php": {
+    "mtime": 1797577281.245261,
+    "seen": 1797587903.2869718,
+    "ast_hash": "799baa23a8eb21e203e07035f4e82993",
+    "semantic_hash": "799baa23a8eb21e203e07035f4e82993"
+  },
+  "Feature/Http/NotificationInboxTest.php": {
+    "mtime": 1797577281.245261,
+    "seen": 1797587903.2869718,
+    "ast_hash": "06a7ebc05d889ce0d0caf35f1b617ce0",
+    "semantic_hash": "06a7ebc05d889ce0d0caf35f1b617ce0"
+  },
+  "Feature/Http/NotificationSettingsTest.php": {
+    "mtime": 1797525130.8339603,
+    "seen": 1797587903.2869718,
+    "ast_hash": "6b53c372221b4e8a93fd3750c62893b1",
+    "semantic_hash": "6b53c372221b4e8a93fd3750c62893b1"
+  },
+  "Feature/Http/PermissionMiddlewareTest.php": {
+    "mtime": 1797419312.6666298,
+    "seen": 1797587903.2869718,
+    "ast_hash": "6d4197dfba61931356441355e7a644d6",
+    "semantic_hash": "6d4197dfba61931356441355e7a644d6"
+  },
+  "Feature/Http/UserControllerTest.php": {
+    "mtime": 1797518075.1035702,
+    "seen": 1797587903.2869718,
+    "ast_hash": "e5a7e9b2dd6f8752acb7dc1eda92ae3b",
+    "semantic_hash": "e5a7e9b2dd6f8752acb7dc1eda92ae3b"
+  },
+  "Feature/Models/NotificationModelsTest.php": {
+    "mtime": 1797518963.2831962,
+    "seen": 1797587903.2869718,
+    "ast_hash": "a1d9e3d703b159ed815f65d6e5dde9a6",
+    "semantic_hash": "a1d9e3d703b159ed815f65d6e5dde9a6"
+  },
+  "Feature/Services/Auth/TwoFactorServiceTest.php": {
+    "mtime": 1797421319.2593691,
+    "seen": 1797587903.2869718,
+    "ast_hash": "e746a65f8ae101009a32cf6ad7237604",
+    "semantic_hash": "e746a65f8ae101009a32cf6ad7237604"
+  },
+  "Feature/Services/Authorization/AccessServiceTest.php": {
+    "mtime": 1797419088.5098562,
+    "seen": 1797587903.2869718,
+    "ast_hash": "da6bebf743c7bec9390e93e3bead6e24",
+    "semantic_hash": "da6bebf743c7bec9390e93e3bead6e24"
+  },
+  "Feature/Services/Authorization/PermissionResolverTest.php": {
+    "mtime": 1797419077.9861042,
+    "seen": 1797587903.2869718,
+    "ast_hash": "4c54197d92298990c9329ffc7ad7088e",
+    "semantic_hash": "4c54197d92298990c9329ffc7ad7088e"
+  },
+  "Feature/Services/Notifications/NotificationDeliveryRecorderTest.php": {
+    "mtime": 1797518936.74572,
+    "seen": 1797587903.2869718,
+    "ast_hash": "8c1a6ea6150a43c518d1c88d2aa64458",
+    "semantic_hash": "8c1a6ea6150a43c518d1c88d2aa64458"
+  },
+  "Feature/Services/Notifications/NotificationDeliveryRetryServiceTest.php": {
+    "mtime": 1797518993.4038098,
+    "seen": 1797587903.2869718,
+    "ast_hash": "90d64e48a6b0fe6b79dee21a42a0b36d",
+    "semantic_hash": "90d64e48a6b0fe6b79dee21a42a0b36d"
+  },
+  "Feature/Services/Notifications/NotificationPreferenceEnforcementTest.php": {
+    "mtime": 1797518936.74572,
+    "seen": 1797587903.2869718,
+    "ast_hash": "c045b2f951d82b61cc44b76f8e2a8961",
+    "semantic_hash": "c045b2f951d82b61cc44b76f8e2a8961"
+  },
+  "Feature/Services/Notifications/SecurityNotificationTest.php": {
+    "mtime": 1797518963.285397,
+    "seen": 1797587903.2869718,
+    "ast_hash": "72bdb1f5cdd98057f53b77074f108452",
+    "semantic_hash": "72bdb1f5cdd98057f53b77074f108452"
+  },
+  "TestCase.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797587903.2869718,
+    "ast_hash": "7e567dc27e68d5b57bae16af07f68907",
+    "semantic_hash": "7e567dc27e68d5b57bae16af07f68907"
+  },
+  "Unit/ExampleTest.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797587903.2869718,
+    "ast_hash": "3f679e9508c834f0ad95943455fcd836",
+    "semantic_hash": "3f679e9508c834f0ad95943455fcd836"
+  },
+  "Unit/Services/Auth/TwoFactorAuthenticatorTest.php": {
+    "mtime": 1797421204.1375163,
+    "seen": 1797587903.2869718,
+    "ast_hash": "61597324a18340d33abe9e5747c9d7ee",
+    "semantic_hash": "61597324a18340d33abe9e5747c9d7ee"
+  },
+  "Unit/Services/Authorization/AllowTest.php": {
+    "mtime": 1797418823.006372,
+    "seen": 1797587903.2869718,
+    "ast_hash": "671b8964bb04f66cb262641612575c28",
+    "semantic_hash": "671b8964bb04f66cb262641612575c28"
+  },
+  "Unit/Services/Authorization/EffectivePermissionTest.php": {
+    "mtime": 1797418822.9903717,
+    "seen": 1797587903.2869718,
+    "ast_hash": "fb89e7cd7258f673a00dcd5eddbac33b",
+    "semantic_hash": "fb89e7cd7258f673a00dcd5eddbac33b"
+  },
+  "Feature/Actions/InvitationActionsTest.php": {
+    "mtime": 1797641520.8713167,
+    "seen": 1797641589.4149237,
+    "ast_hash": "c16af5014bed5c91170f4d01f7d40056",
+    "semantic_hash": ""
+  },
+  "Feature/Actions/PasswordActionsTest.php": {
+    "mtime": 1797640878.4802127,
+    "seen": 1797640908.5103478,
+    "ast_hash": "bb4043eaddc7c117816744cd241742db",
+    "semantic_hash": ""
+  },
+  "Feature/Auth/AccountLoginGatingTest.php": {
+    "mtime": 1797640651.4643345,
+    "seen": 1797640908.5103478,
+    "ast_hash": "f729f8626bcb9e6cc041bcf28ccb5f9c",
+    "semantic_hash": ""
+  },
+  "Feature/Auth/EmailVerificationFlowTest.php": {
+    "mtime": 1797640619.1338708,
+    "seen": 1797640908.5103478,
+    "ast_hash": "9d674e97adbb2432ee2b87222676a604",
+    "semantic_hash": ""
+  },
+  "Feature/Auth/ForcedPasswordResetTest.php": {
+    "mtime": 1797640823.560561,
+    "seen": 1797640908.5103478,
+    "ast_hash": "2a8c9b10f03596cafd753cf8b92e766c",
+    "semantic_hash": ""
+  },
+  "Feature/Auth/InvitationAcceptanceTest.php": {
+    "mtime": 1797640552.2233648,
+    "seen": 1797640908.5103478,
+    "ast_hash": "7b0dffac81dc1bbefe7c0a6eb98b7828",
+    "semantic_hash": ""
+  },
+  "Feature/Auth/InvitationRecoveryTest.php": {
+    "mtime": 1797640538.2054677,
+    "seen": 1797640908.5103478,
+    "ast_hash": "a3515806024be659e33c0778750f559d",
+    "semantic_hash": ""
+  },
+  "Feature/Database/AccountLifecycleSchemaTest.php": {
+    "mtime": 1797646498.5028753,
+    "seen": 1797646713.1710517,
+    "ast_hash": "5a8b727972b19cf76aaed2f9039cd1bb",
+    "semantic_hash": ""
+  },
+  "Feature/Database/LegacyAccountBackfillTest.php": {
+    "mtime": 1797639557.0452929,
+    "seen": 1797640908.5103478,
+    "ast_hash": "ce72ecc53a4aba6543c44c51481498be",
+    "semantic_hash": ""
+  },
+  "Feature/Http/EmailVerificationSettingsTest.php": {
+    "mtime": 1797639907.5670164,
+    "seen": 1797640908.5103478,
+    "ast_hash": "1b9cb7e9c25d2053ab7d23eef45fe789",
+    "semantic_hash": ""
+  },
+  "Feature/Http/ProfilePasswordTest.php": {
+    "mtime": 1797640823.560561,
+    "seen": 1797640908.5103478,
+    "ast_hash": "2049289a27b7f5e4da2aeff1d0f12691",
+    "semantic_hash": ""
+  },
+  "Feature/Services/Auth/AuthPrimitivesTest.php": {
+    "mtime": 1797640012.9138548,
+    "seen": 1797640908.5103478,
+    "ast_hash": "9aca6a37d12117682f9e9aa23882793f",
+    "semantic_hash": ""
+  },
+  "Feature/Services/Auth/EmailVerificationServiceTest.php": {
+    "mtime": 1797640254.2821295,
+    "seen": 1797640908.5103478,
+    "ast_hash": "c2c6018ff235178cf32af37c48354f14",
+    "semantic_hash": ""
+  },
+  "Feature/Services/Auth/PasswordResetServiceTest.php": {
+    "mtime": 1797640271.4705856,
+    "seen": 1797640908.5103478,
+    "ast_hash": "5adc4de7d577d0b872b0f8c3e985bcd6",
+    "semantic_hash": ""
+  },
+  "Feature/Services/Notifications/InvitationDeliveryServiceTest.php": {
+    "mtime": 1797640154.3433204,
+    "seen": 1797640908.5103478,
+    "ast_hash": "1909be6b13b84af61001066d653e9c6a",
+    "semantic_hash": ""
+  },
+  "Feature/Services/Settings/SystemSettingsTest.php": {
+    "mtime": 1797639980.7692604,
+    "seen": 1797640908.5103478,
+    "ast_hash": "6c67333e4ee46f88bb3fcf90cd708332",
+    "semantic_hash": ""
+  },
+  "Feature/Auth/EmailChangeFlowTest.php": {
+    "mtime": 1797641100.1824133,
+    "seen": 1797641169.9072368,
+    "ast_hash": "8be0ebbbf4939a3200fcdb70560b9636",
+    "semantic_hash": ""
+  },
+  "Feature/Http/ProfileTest.php": {
+    "mtime": 1797641151.0962114,
+    "seen": 1797641169.9072368,
+    "ast_hash": "2bcd30a129c122bc0cd7aa6039841975",
+    "semantic_hash": ""
+  },
+  "Feature/Http/AdminInvitationTest.php": {
+    "mtime": 1797641520.8718772,
+    "seen": 1797641589.4149237,
+    "ast_hash": "4e817573cb40a89a09841b0f65737709",
+    "semantic_hash": ""
+  },
+  "Feature/Http/AdminUserLifecycleTest.php": {
+    "mtime": 1797641510.293397,
+    "seen": 1797641589.4149237,
+    "ast_hash": "d8ed8b12bdf9e53f3520d9e9a1192fb7",
+    "semantic_hash": ""
+  },
+  "Feature/Services/Users/UserLifecycleAuthorizerTest.php": {
+    "mtime": 1797641517.2143362,
+    "seen": 1797641589.4149237,
+    "ast_hash": "a69db0900693da433b93894738a8ba22",
+    "semantic_hash": ""
+  },
+  "Feature/Auth/PassportConfigurationTest.php": {
+    "mtime": 1797641672.1051607,
+    "seen": 1797641818.671918,
+    "ast_hash": "52e512f4bd590e79a5ba735421f6ab59",
+    "semantic_hash": ""
+  },
+  "Feature/Http/SystemSettingApiTest.php": {
+    "mtime": 1797641785.011067,
+    "seen": 1797641818.671918,
+    "ast_hash": "3329b587dfceb40922690488c7d3437a",
+    "semantic_hash": ""
+  },
+  "Feature/Services/Notifications/AdminAccountActivityNotificationTest.php": {
+    "mtime": 1797646618.4186013,
+    "seen": 1797646713.1710517,
+    "ast_hash": "83773d7d02d2feae30b4361176fe8358",
+    "semantic_hash": ""
+  }
+}

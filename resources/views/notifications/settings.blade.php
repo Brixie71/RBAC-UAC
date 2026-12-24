@@ -51,16 +51,6 @@
             @endif
         </header>
 
-        @if ($errors->any())
-            <div role="alert" class="rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
-                <ul class="list-inside list-disc space-y-1">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
         <section aria-labelledby="notification-preferences-heading" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
                 <h2 id="notification-preferences-heading" class="text-base font-semibold text-slate-900 dark:text-white">Notification preferences</h2>

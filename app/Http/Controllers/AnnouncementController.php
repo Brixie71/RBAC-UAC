@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Announcement;
 use App\Models\AuditLog;
 use App\Models\NotificationDelivery;
 use App\Models\User;
@@ -60,6 +61,9 @@ class AnnouncementController extends Controller
             ],
             'recipient_ids' => ['nullable', 'array'],
             'recipient_ids.*' => ['integer', 'exists:users,id'],
+            'style' => ['nullable', Rule::in(Announcement::STYLES)],
+            'position' => ['nullable', Rule::in(Announcement::POSITIONS)],
+            'dismissible' => ['sometimes', 'boolean'],
         ]);
 
         $sender = $request->user();
@@ -84,6 +88,21 @@ class AnnouncementController extends Controller
             ]);
         }
 
+        $style = $validated['style'] ?? 'info';
+        $position = $validated['position'] ?? 'top';
+        $dismissible = array_key_exists('dismissible', $validated)
+            ? filter_var($validated['dismissible'], FILTER_VALIDATE_BOOLEAN)
+            : true;
+
+        Announcement::query()->create([
+            'subject' => $validated['subject'],
+            'body' => $validated['body'],
+            'style' => $style,
+            'position' => $position,
+            'dismissible' => $dismissible,
+            'created_by' => $sender->getKey(),
+        ]);
+
         $outcome = $this->announcements->sendToAudience(
             $sender,
             $validated['subject'],
@@ -106,6 +125,9 @@ class AnnouncementController extends Controller
                 'delivered' => $outcome['delivered'],
                 'suppressed' => $outcome['suppressed'],
                 'failed' => $outcome['failed'],
+                'style' => $style,
+                'position' => $position,
+                'dismissible' => $dismissible,
             ],
         ]);
 

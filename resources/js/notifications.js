@@ -461,6 +461,97 @@ if (bell) {
 
     // ---- Panel rows ----------------------------------------------------
 
+    const UNREAD_LIST_SELECTOR = '[data-notification-unread-list]';
+    const UNREAD_HEADING_SELECTOR = '[data-notification-unread-heading]';
+    const READ_LIST_SELECTOR = '[data-notification-read-list]';
+
+    const ensureUnreadSection = () => {
+        if (!scroll) {
+            return null;
+        }
+
+        let list = scroll.querySelector(UNREAD_LIST_SELECTOR);
+
+        if (list) {
+            return list;
+        }
+
+        const heading = document.createElement('p');
+        heading.dataset.notificationUnreadHeading = '';
+        heading.className = 'bg-slate-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400';
+        heading.textContent = 'New';
+
+        list = document.createElement('ul');
+        list.dataset.notificationUnreadList = '';
+        list.className = 'divide-y divide-slate-100 dark:divide-slate-800';
+
+        scroll.prepend(heading, list);
+
+        return list;
+    };
+
+    const ensureReadSection = () => {
+        if (!scroll) {
+            return null;
+        }
+
+        let list = scroll.querySelector(READ_LIST_SELECTOR);
+
+        if (list) {
+            return list;
+        }
+
+        const heading = document.createElement('p');
+        heading.dataset.notificationReadHeading = '';
+        heading.className = 'border-t border-slate-100 bg-slate-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400';
+        heading.textContent = 'Earlier';
+
+        list = document.createElement('ul');
+        list.dataset.notificationReadList = '';
+        list.className = 'divide-y divide-slate-100 dark:divide-slate-800';
+
+        scroll.append(heading, list);
+
+        return list;
+    };
+
+    const moveToReadList = (item) => {
+        const row = item.closest('li');
+
+        if (!row || !scroll) {
+            return;
+        }
+
+        const id = Number(item.dataset.notificationId || 0);
+        const list = ensureReadSection();
+
+        if (!list) {
+            return;
+        }
+
+        // Keep the "Earlier" list ordered newest-first.
+        const next = Array.from(list.children).find((child) => {
+            const childId = Number(
+                child.querySelector('[data-notification-item]')?.dataset.notificationId || 0,
+            );
+
+            return childId < id;
+        });
+
+        if (next) {
+            list.insertBefore(row, next);
+        } else {
+            list.append(row);
+        }
+
+        const unreadList = scroll.querySelector(UNREAD_LIST_SELECTOR);
+
+        if (unreadList && unreadList.children.length === 0) {
+            scroll.querySelector(UNREAD_HEADING_SELECTOR)?.remove();
+            unreadList.remove();
+        }
+    };
+
     const markItemRead = (item) => {
         item.dataset.unread = 'false';
         item.classList.remove('bg-indigo-50/70', 'hover:bg-indigo-100/80', 'dark:bg-indigo-500/10', 'dark:hover:bg-indigo-500/20');
@@ -475,6 +566,8 @@ if (bell) {
         const title = item.querySelector('[data-notification-title]');
         title?.classList.remove('font-semibold', 'text-slate-900', 'dark:text-white');
         title?.classList.add('font-medium', 'text-slate-700', 'dark:text-slate-300');
+
+        moveToReadList(item);
     };
 
     const buildRow = (notification) => {
@@ -546,21 +639,7 @@ if (bell) {
 
         emptyState?.remove();
 
-        let list = scroll.querySelector('[data-notification-unread-list]');
-
-        if (!list) {
-            const heading = document.createElement('p');
-            heading.className = 'bg-slate-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400';
-            heading.textContent = 'New';
-
-            list = document.createElement('ul');
-            list.dataset.notificationUnreadList = '';
-            list.className = 'divide-y divide-slate-100 dark:divide-slate-800';
-
-            scroll.prepend(heading, list);
-        }
-
-        list.prepend(buildRow(notification));
+        ensureUnreadSection()?.prepend(buildRow(notification));
     };
 
     panel?.addEventListener('click', (event) => {
@@ -645,10 +724,15 @@ if (bell) {
 
     // ---- Delta poll ----------------------------------------------------
 
+    let pollInFlight = false;
+
     const poll = async () => {
-        if (!feedUrl || document.hidden) {
+        if (!feedUrl || document.hidden || pollInFlight) {
             return;
         }
+
+        pollInFlight = true;
+        const previousLastId = lastId;
 
         try {
             const response = await fetch(`${feedUrl}?after=${lastId}`, {
@@ -664,24 +748,40 @@ if (bell) {
 
             setUnread(data.unread ?? 0);
 
+            const fresh = (Array.isArray(data.items) ? data.items : [])
+                .slice()
+                .filter((item) => !item.read)
+                .sort((a, b) => a.id - b.id);
+
+            fresh.forEach((notification) => {
+                try {
+                    appendToPanel(notification);
+                    showToast(notification);
+                } catch {
+                    // One bad payload must not block the rest of the batch.
+                }
+            });
+
+            if (fresh.length > 0) {
+                setLastPopupId(fresh[fresh.length - 1].id);
+                playNotificationSound();
+            }
+
+            // max_id is the cursor after the rows actually returned in this
+            // batch, so a notification committed mid-request or beyond the
+            // batch size is fetched on the next poll instead of being skipped
+            // until the page is refreshed.
             if (Number(data.max_id) > lastId) {
                 lastId = Number(data.max_id);
             }
 
-            const fresh = (Array.isArray(data.items) ? data.items : [])
-                .filter((item) => !item.read)
-                .sort((a, b) => a.id - b.id);
-
-            if (fresh.length === 0) {
-                return;
+            if (data.has_more && lastId > previousLastId) {
+                window.setTimeout(poll, 0);
             }
-
-            fresh.forEach(appendToPanel);
-            fresh.forEach(showToast);
-            setLastPopupId(fresh[fresh.length - 1].id);
-            playNotificationSound();
         } catch {
             // Offline or a dropped request: the next tick retries.
+        } finally {
+            pollInFlight = false;
         }
     };
 
@@ -692,6 +792,10 @@ if (bell) {
             if (!document.hidden) {
                 poll();
             }
+        });
+
+        bell.addEventListener('click', () => {
+            poll();
         });
     }
 

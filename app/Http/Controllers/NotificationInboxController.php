@@ -27,6 +27,8 @@ class NotificationInboxController extends Controller
 {
     private const HISTORY_PAGE_SIZE = 20;
 
+    private const FEED_BATCH_SIZE = 5;
+
     /**
      * Rows per page offered by the notification history.
      *
@@ -46,9 +48,15 @@ class NotificationInboxController extends Controller
         $filters = $request->validate([
             'filter' => ['nullable', 'in:all,unread,starred'],
             'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:unread,read'],
+            'delivery' => ['nullable', 'in:received,delivered'],
+            'type' => ['nullable', 'string', 'max:100'],
         ]);
         $filter = $filters['filter'] ?? 'all';
         $search = trim((string) ($filters['q'] ?? ''));
+        $status = $filters['status'] ?? null;
+        $delivery = $filters['delivery'] ?? null;
+        $type = $filters['type'] ?? null;
         $dateFrom = $this->parseFilterDateTime($request->query('date_from'));
         $dateTo = $this->parseFilterDateTime($request->query('date_to'), endOfDayWhenDateOnly: true);
 
@@ -56,6 +64,13 @@ class NotificationInboxController extends Controller
         $perPage = in_array($requestedPerPage, self::PER_PAGE_OPTIONS, true)
             ? $requestedPerPage
             : self::HISTORY_PAGE_SIZE;
+
+        $typeOptions = $user->userNotifications()
+            ->whereNotNull('type')
+            ->where('type', '!=', '')
+            ->distinct()
+            ->orderBy('type')
+            ->pluck('type');
 
         return view('notifications.index', [
             'notifications' => $user->userNotifications()
@@ -68,6 +83,23 @@ class NotificationInboxController extends Controller
                     $filter === 'starred',
                     fn (Builder $query) => $query->starred(),
                 )
+                ->when(
+                    $status === 'unread',
+                    fn (Builder $query) => $query->unread(),
+                )
+                ->when(
+                    $status === 'read',
+                    fn (Builder $query) => $query->read(),
+                )
+                ->when(
+                    $delivery === 'received',
+                    fn (Builder $query) => $query->received(),
+                )
+                ->when(
+                    $delivery === 'delivered',
+                    fn (Builder $query) => $query->whereColumn('sender_id', 'user_id'),
+                )
+                ->when($type !== null, fn (Builder $query) => $query->where('type', $type))
                 ->when($search !== '', fn (Builder $query) => $query->where(
                     function (Builder $query) use ($search): void {
                         $query->where('title', 'like', '%'.$search.'%')
@@ -101,6 +133,10 @@ class NotificationInboxController extends Controller
             'viewer' => $user,
             'filter' => $filter,
             'search' => $search,
+            'status' => $status,
+            'delivery' => $delivery,
+            'type' => $type,
+            'typeOptions' => $typeOptions,
             'dateFrom' => $dateFrom?->format('Y-m-d H:i'),
             'dateTo' => $dateTo?->format('Y-m-d H:i'),
             'perPage' => $perPage,
@@ -116,18 +152,21 @@ class NotificationInboxController extends Controller
 
         $after = max(0, (int) $request->query('after', 0));
 
+        // Oldest-first so the cursor advances contiguously and a batch larger
+        // than FEED_BATCH_SIZE is drained by the next poll instead of skipping
+        // the rows that did not fit in this response.
         $items = $user->userNotifications()
             ->received()
             ->when($after > 0, fn (Builder $query) => $query->where('id', '>', $after))
-            ->latest('id')
-            ->take(5)
-            ->get()
-            ->reverse()
-            ->values();
+            ->orderBy('id')
+            ->take(self::FEED_BATCH_SIZE)
+            ->get();
 
         return response()->json([
             'unread' => $user->userNotifications()->received()->unread()->count(),
-            'max_id' => (int) ($user->userNotifications()->received()->max('id') ?? 0),
+            // Cursor after this batch, never past rows the client has not seen.
+            'max_id' => (int) ($items->max('id') ?? $after),
+            'has_more' => $items->count() >= self::FEED_BATCH_SIZE,
             'items' => $items->map(fn (UserNotification $notification): array => [
                 'id' => (int) $notification->getKey(),
                 'type' => $notification->type,

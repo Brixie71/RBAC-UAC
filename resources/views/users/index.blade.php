@@ -9,8 +9,20 @@
         $hasFilters = ($search !== null && $search !== '')
             || $level !== null
             || $role !== null
-            || ($sort !== null && $direction !== null)
-            || $perPage !== 20;
+            || ($sort !== null && $direction !== null);
+
+        $tableColumns = ['name' => 'Name', 'email' => 'Email'];
+
+        if ($emailVerificationEnabled) {
+            $tableColumns['status'] = 'Status';
+        }
+
+        $tableColumns['levels'] = 'Levels';
+        $tableColumns['role'] = 'Role';
+        $tableColumns['actions'] = 'Actions';
+
+        $visibleColumns = app(\App\Services\Theme\LayoutService::class)
+            ->visibleColumns(auth()->user(), 'users', array_keys($tableColumns));
     @endphp
 
     <div class="mx-auto w-full max-w-7xl space-y-6">
@@ -33,12 +45,6 @@
                 Add user
             </a>
         </header>
-
-        @if ($errors->any())
-            <div role="alert" class="rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
-                {{ $errors->first() }}
-            </div>
-        @endif
 
         {{-- Search, filters, and sorting controls (GET) --}}
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -148,24 +154,12 @@
                             {{ Str::plural('user', $users->total()) }}
                         </p>
 
-                        <form method="GET" action="{{ route('list.users') }}" class="flex items-center gap-2">
-                            @foreach (request()->except(['per_page', 'page']) as $name => $value)
-                                @if (is_scalar($value))
-                                    <input type="hidden" name="{{ $name }}" value="{{ $value }}">
-                                @endif
-                            @endforeach
-                            <label for="per-page" class="text-xs font-medium text-slate-500 dark:text-slate-400">Rows per page</label>
-                            <select
-                                id="per-page"
-                                name="per_page"
-                                onchange="this.form.submit()"
-                                class="cursor-pointer rounded-lg border border-slate-200 bg-white py-1.5 pr-7 pl-2.5 text-xs font-medium text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
-                            >
-                                @foreach ($perPageOptions as $option)
-                                    <option value="{{ $option }}" @selected($perPage === $option)>{{ $option }}</option>
-                                @endforeach
-                            </select>
-                        </form>
+                        <x-table-preferences
+                            table-key="users"
+                            :columns="$tableColumns"
+                            :per-page="$perPage"
+                            :per-page-options="$perPageOptions"
+                        />
                     </div>
                 </div>
 
@@ -175,14 +169,24 @@
                         <caption class="sr-only">Users you have access to</caption>
                         <thead class="bg-slate-50/75 dark:bg-slate-950/60">
                             <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                                <th scope="col" class="px-5 py-3" @if ($sort === 'name' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Name</th>
-                                <th scope="col" class="px-5 py-3" @if ($sort === 'email' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Email</th>
-                                @if ($emailVerificationEnabled)
+                                @if (in_array('name', $visibleColumns, true))
+                                    <th scope="col" class="px-5 py-3" @if ($sort === 'name' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Name</th>
+                                @endif
+                                @if (in_array('email', $visibleColumns, true))
+                                    <th scope="col" class="px-5 py-3" @if ($sort === 'email' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Email</th>
+                                @endif
+                                @if ($emailVerificationEnabled && in_array('status', $visibleColumns, true))
                                     <th scope="col" class="px-5 py-3">Status</th>
                                 @endif
-                                <th scope="col" class="px-5 py-3">Levels</th>
-                                <th scope="col" class="px-5 py-3" @if ($sort === 'role' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Role</th>
-                                <th scope="col" class="px-5 py-3 text-right">Actions</th>
+                                @if (in_array('levels', $visibleColumns, true))
+                                    <th scope="col" class="px-5 py-3">Levels</th>
+                                @endif
+                                @if (in_array('role', $visibleColumns, true))
+                                    <th scope="col" class="px-5 py-3" @if ($sort === 'role' && $direction !== null) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>Role</th>
+                                @endif
+                                @if (in_array('actions', $visibleColumns, true))
+                                    <th scope="col" class="px-5 py-3 text-right">Actions</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -192,21 +196,25 @@
                                     $latestInvitation = $user->invitations->first();
                                 @endphp
                                 <tr class="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                    <td class="px-5 py-4">
-                                        <a
-                                            href="{{ route('edit.users', $user) }}"
-                                            class="rounded font-semibold text-slate-900 transition-colors hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-white dark:hover:text-indigo-400"
-                                        >
-                                            {{ $displayName }}
-                                        </a>
-                                        <span class="mt-1 block">
-                                            <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                                                #{{ $user->id }}
+                                    @if (in_array('name', $visibleColumns, true))
+                                        <td class="px-5 py-4">
+                                            <a
+                                                href="{{ route('edit.users', $user) }}"
+                                                class="rounded font-semibold text-slate-900 transition-colors hover:text-indigo-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-white dark:hover:text-indigo-400"
+                                            >
+                                                {{ $displayName }}
+                                            </a>
+                                            <span class="mt-1 block">
+                                                <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                                                    #{{ $user->id }}
+                                                </span>
                                             </span>
-                                        </span>
-                                    </td>
-                                    <td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ $user->email }}</td>
-                                    @if ($emailVerificationEnabled)
+                                        </td>
+                                    @endif
+                                    @if (in_array('email', $visibleColumns, true))
+                                        <td class="px-5 py-4 text-slate-600 dark:text-slate-400">{{ $user->email }}</td>
+                                    @endif
+                                    @if ($emailVerificationEnabled && in_array('status', $visibleColumns, true))
                                         <td class="px-5 py-4">
                                             <div class="flex flex-wrap gap-1.5">
                                                 <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ $user->account_status }}</span>
@@ -216,53 +224,59 @@
                                             </div>
                                         </td>
                                     @endif
-                                    <td class="px-5 py-4">
-                                        <div class="flex flex-wrap gap-1.5">
-                                            @forelse ($user->levels as $level)
-                                                <x-user-level-badge :level="$level" />
-                                            @empty
-                                                <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">None</span>
-                                            @endforelse
-                                        </div>
-                                    </td>
-                                    <td class="px-5 py-4">
-                                        <x-user-role-badge :role="$user->roleAssignment?->role" />
-                                    </td>
-                                    <td class="px-5 py-4">
-                                        <div class="flex items-center justify-end gap-2">
-                                            <a
-                                                href="{{ route('edit.UserAccess.php', $user) }}"
-                                                class="inline-flex min-h-9 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100 hover:text-indigo-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-indigo-900/70 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
-                                                aria-label="Manage access for {{ $user->name }}"
-                                            >
-                                                Access
-                                            </a>
-
-                                            <a
-                                                href="{{ route('edit.users', $user) }}"
-                                                class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
-                                                aria-label="Edit {{ $user->name }}"
-                                            >
-                                                Edit
-                                            </a>
-
-                                            <form
-                                                method="POST"
-                                                action="{{ route('delete.users', $user) }}"
-                                                onsubmit="return confirm('Delete this user?');"
-                                            >
-                                                @csrf
-                                                @method('DELETE')
-                                                <button
-                                                    type="submit"
-                                                    class="inline-flex min-h-9 items-center justify-center rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-500/10"
-                                                    aria-label="Delete {{ $user->name }}"
+                                    @if (in_array('levels', $visibleColumns, true))
+                                        <td class="px-5 py-4">
+                                            <div class="flex flex-wrap gap-1.5">
+                                                @forelse ($user->levels as $level)
+                                                    <x-user-level-badge :level="$level" />
+                                                @empty
+                                                    <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">None</span>
+                                                @endforelse
+                                            </div>
+                                        </td>
+                                    @endif
+                                    @if (in_array('role', $visibleColumns, true))
+                                        <td class="px-5 py-4">
+                                            <x-user-role-badge :role="$user->roleAssignment?->role" />
+                                        </td>
+                                    @endif
+                                    @if (in_array('actions', $visibleColumns, true))
+                                        <td class="px-5 py-4">
+                                            <div class="flex items-center justify-end gap-2">
+                                                <a
+                                                    href="{{ route('edit.UserAccess.php', $user) }}"
+                                                    class="inline-flex min-h-9 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100 hover:text-indigo-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-indigo-900/70 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
+                                                    aria-label="Manage access for {{ $user->name }}"
                                                 >
-                                                    Delete
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
+                                                    Access
+                                                </a>
+
+                                                <a
+                                                    href="{{ route('edit.users', $user) }}"
+                                                    class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
+                                                    aria-label="Edit {{ $user->name }}"
+                                                >
+                                                    Edit
+                                                </a>
+
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('delete.users', $user) }}"
+                                                    onsubmit="return confirm('Delete this user?');"
+                                                >
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button
+                                                        type="submit"
+                                                        class="inline-flex min-h-9 items-center justify-center rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                                                        aria-label="Delete {{ $user->name }}"
+                                                    >
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    @endif
                                 </tr>
                             @endforeach
                         </tbody>
@@ -290,70 +304,80 @@
                                     #{{ $user->id }}
                                 </span>
                             </div>
-                            <x-user-role-badge :role="$user->roleAssignment?->role" />
-                        </div>
-
-                        <p class="mt-2 break-all text-sm text-slate-600 dark:text-slate-400">{{ $user->email }}</p>
-
-                        <dl class="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
-                            @if ($emailVerificationEnabled)
-                                <div class="flex items-start justify-between gap-3">
-                                    <dt class="pt-1 text-slate-500 dark:text-slate-400">Status</dt>
-                                    <dd>
-                                        <div class="flex flex-wrap justify-end gap-1.5">
-                                            <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ $user->account_status }}</span>
-                                            @if ($latestInvitation !== null)
-                                                <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-900/70 dark:bg-indigo-500/10 dark:text-indigo-300">{{ $latestInvitation->state() }}</span>
-                                            @endif
-                                        </div>
-                                    </dd>
-                                </div>
+                            @if (in_array('role', $visibleColumns, true))
+                                <x-user-role-badge :role="$user->roleAssignment?->role" />
                             @endif
-                            <div class="flex items-start justify-between gap-3">
-                                <dt class="pt-1 text-slate-500 dark:text-slate-400">Levels</dt>
-                                <dd>
-                                    <div class="flex flex-wrap justify-end gap-1.5">
-                                        @forelse ($user->levels as $level)
-                                            <x-user-level-badge :level="$level" />
-                                        @empty
-                                            <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">None</span>
-                                        @endforelse
-                                    </div>
-                                </dd>
-                            </div>
-                        </dl>
-
-                        <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                            <a
-                                href="{{ route('edit.UserAccess.php', $user) }}"
-                                class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100 hover:text-indigo-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-indigo-900/70 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
-                            >
-                                Access
-                            </a>
-
-                            <a
-                                href="{{ route('edit.users', $user) }}"
-                                class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-                            >
-                                Edit
-                            </a>
-
-                            <form
-                                method="POST"
-                                action="{{ route('delete.users', $user) }}"
-                                class="flex flex-1"
-                                onsubmit="return confirm('Delete this user?');"
-                            >
-                                @csrf
-                                @method('DELETE')
-                                <button
-                                    type="submit"
-                                    class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-semibold text-rose-600 shadow-sm transition-colors hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-500/10"
-                                >
-                                    Delete
-                                </button>
-                            </form>
                         </div>
+
+                        @if (in_array('email', $visibleColumns, true))
+                            <p class="mt-2 break-all text-sm text-slate-600 dark:text-slate-400">{{ $user->email }}</p>
+                        @endif
+
+                        @if (($emailVerificationEnabled && in_array('status', $visibleColumns, true)) || in_array('levels', $visibleColumns, true))
+                            <dl class="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-sm dark:border-slate-800">
+                                @if ($emailVerificationEnabled && in_array('status', $visibleColumns, true))
+                                    <div class="flex items-start justify-between gap-3">
+                                        <dt class="pt-1 text-slate-500 dark:text-slate-400">Status</dt>
+                                        <dd>
+                                            <div class="flex flex-wrap justify-end gap-1.5">
+                                                <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{{ $user->account_status }}</span>
+                                                @if ($latestInvitation !== null)
+                                                    <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-900/70 dark:bg-indigo-500/10 dark:text-indigo-300">{{ $latestInvitation->state() }}</span>
+                                                @endif
+                                            </div>
+                                        </dd>
+                                    </div>
+                                @endif
+                                @if (in_array('levels', $visibleColumns, true))
+                                    <div class="flex items-start justify-between gap-3">
+                                        <dt class="pt-1 text-slate-500 dark:text-slate-400">Levels</dt>
+                                        <dd>
+                                            <div class="flex flex-wrap justify-end gap-1.5">
+                                                @forelse ($user->levels as $level)
+                                                    <x-user-level-badge :level="$level" />
+                                                @empty
+                                                    <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">None</span>
+                                                @endforelse
+                                            </div>
+                                        </dd>
+                                    </div>
+                                @endif
+                            </dl>
+                        @endif
+
+                        @if (in_array('actions', $visibleColumns, true))
+                            <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                                <a
+                                    href="{{ route('edit.UserAccess.php', $user) }}"
+                                    class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100 hover:text-indigo-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-indigo-900/70 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
+                                >
+                                    Access
+                                </a>
+
+                                <a
+                                    href="{{ route('edit.users', $user) }}"
+                                    class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                >
+                                    Edit
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    action="{{ route('delete.users', $user) }}"
+                                    class="flex flex-1"
+                                    onsubmit="return confirm('Delete this user?');"
+                                >
+                                    @csrf
+                                    @method('DELETE')
+                                    <button
+                                        type="submit"
+                                        class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-semibold text-rose-600 shadow-sm transition-colors hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-900/70 dark:bg-slate-900 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                                    >
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
                     </article>
                 @endforeach
             </div>

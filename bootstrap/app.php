@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Middleware\ApplyRuntimeSettings;
+use App\Http\Middleware\ApplyThemeContext;
 use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureNotInMaintenance;
 use App\Http\Middleware\EnsureSessionNotRevoked;
 use App\Http\Middleware\PermissionMiddleware;
 use Illuminate\Foundation\Application;
@@ -19,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureSessionNotRevoked::class,
             EnsureActiveAccount::class,
+            ApplyThemeContext::class,
+            ApplyRuntimeSettings::class,
+            EnsureNotInMaintenance::class,
         ]);
 
         $middleware->alias([

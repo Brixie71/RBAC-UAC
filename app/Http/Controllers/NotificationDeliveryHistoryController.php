@@ -13,7 +13,9 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
+use Throwable;
 
 /**
  * Administrative email delivery history and manual retry workflow.
@@ -25,6 +27,8 @@ use Illuminate\View\View;
 class NotificationDeliveryHistoryController extends Controller
 {
     private const PAGE_SIZE = 20;
+
+    private const DISPLAY_TIMEZONE = 'Asia/Manila';
 
     /**
      * Rows per page offered by the delivery history.
@@ -54,12 +58,15 @@ class NotificationDeliveryHistoryController extends Controller
             'type' => ['nullable', 'string', 'max:100'],
         ]);
 
+        $dateFrom = $this->parseFilterDateTime($request->query('date_from'));
+        $dateTo = $this->parseFilterDateTime($request->query('date_to'), endOfDayWhenDateOnly: true);
+
         $requestedPerPage = (int) $request->query('per_page', self::PAGE_SIZE);
         $perPage = in_array($requestedPerPage, self::PER_PAGE_OPTIONS, true)
             ? $requestedPerPage
             : self::PAGE_SIZE;
 
-        $deliveries = $this->filteredQuery($filters)
+        $deliveries = $this->filteredQuery($filters, $dateFrom, $dateTo)
             ->with(['retries', 'user'])
             ->orderByDesc('id')
             ->paginate($perPage)
@@ -82,7 +89,11 @@ class NotificationDeliveryHistoryController extends Controller
             'deliveries' => $deliveries,
             'types' => $types,
             'filters' => $filters,
+            'dateFrom' => $dateFrom?->format('Y-m-d H:i'),
+            'dateTo' => $dateTo?->format('Y-m-d H:i'),
             'hasFilters' => collect($filters)->some(fn ($value): bool => $value !== null && $value !== '')
+                || $dateFrom !== null
+                || $dateTo !== null
                 || $perPage !== self::PAGE_SIZE,
             'perPage' => $perPage,
             'perPageOptions' => self::PER_PAGE_OPTIONS,
@@ -149,7 +160,7 @@ class NotificationDeliveryHistoryController extends Controller
     /**
      * @param  array{search: string|null, status: string|null, type: string|null}  $filters
      */
-    private function filteredQuery(array $filters): Builder
+    private function filteredQuery(array $filters, ?Carbon $dateFrom = null, ?Carbon $dateTo = null): Builder
     {
         $query = NotificationDelivery::query();
 
@@ -163,6 +174,44 @@ class NotificationDeliveryHistoryController extends Controller
 
         $query->when($filters['type'] ?? null, fn (Builder $q, string $type) => $q->where('notification_type', $type));
 
+        $query->when(
+            $dateFrom !== null,
+            fn (Builder $q) => $q->where('created_at', '>=', $dateFrom->copy()->utc()),
+        );
+
+        $query->when(
+            $dateTo !== null,
+            fn (Builder $q) => $q->where('created_at', '<=', $dateTo->copy()->utc()),
+        );
+
         return $query;
+    }
+
+    private function parseFilterDateTime(mixed $value, bool $endOfDayWhenDateOnly = false): ?Carbon
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        $value = trim($value);
+        $hasTime = str_contains($value, ':');
+        $format = $hasTime ? '!Y-m-d H:i' : '!Y-m-d';
+        $expectedFormat = $hasTime ? 'Y-m-d H:i' : 'Y-m-d';
+
+        try {
+            $date = Carbon::createFromFormat($format, $value, self::DISPLAY_TIMEZONE);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if ($date === false || $date->format($expectedFormat) !== $value) {
+            return null;
+        }
+
+        if (! $hasTime && $endOfDayWhenDateOnly) {
+            $date->endOfDay();
+        }
+
+        return $date;
     }
 }

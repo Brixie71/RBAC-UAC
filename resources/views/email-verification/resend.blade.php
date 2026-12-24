@@ -5,12 +5,6 @@
         awaiting activation.
     </p>
 
-    @if ($errors->any())
-        <div role="alert" class="mt-5 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-            <p>{{ $errors->first() }}</p>
-        </div>
-    @endif
-
     <form method="POST" action="{{ route('email-verification.resend.store') }}" class="mt-6 space-y-4">
         @csrf
 

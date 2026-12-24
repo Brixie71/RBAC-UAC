@@ -5,7 +5,16 @@
 @section('content')
     @php
         $hasDateFilters = $dateFrom !== null || $dateTo !== null;
-        $hasFilters = $search !== '' || $hasDateFilters || $perPage !== 20;
+        $hasFilters = $search !== '' || $hasDateFilters || $status !== null || $delivery !== null || $type !== null || $perPage !== 20;
+        $preservedQuery = array_filter([
+            'q' => $search !== '' ? $search : null,
+            'status' => $status,
+            'delivery' => $delivery,
+            'type' => $type,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'per_page' => $perPage !== 20 ? $perPage : null,
+        ], fn ($value): bool => $value !== null && $value !== '');
     @endphp
 
     <div class="mx-auto w-full max-w-7xl space-y-6">
@@ -46,11 +55,11 @@
                         >
                     </div>
 
-                    {{-- Row 2 - inbox status, actions, and submit --}}
+                    {{-- Row 2 - inbox status, filters, and submit --}}
                     <div class="flex flex-wrap items-center gap-3">
                         <div class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800" role="group" aria-label="Filter notifications">
                             <a
-                                href="{{ route('notifications.index', array_filter(['filter' => 'unread', 'q' => $search !== '' ? $search : null, 'date_from' => $dateFrom, 'date_to' => $dateTo, 'per_page' => $perPage !== 20 ? $perPage : null])) }}"
+                                href="{{ route('notifications.index', array_merge(['filter' => 'unread'], $preservedQuery)) }}"
                                 @if ($filter === 'unread') aria-current="true" @endif
                                 @class([
                                     'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
@@ -64,7 +73,7 @@
                                 @endif
                             </a>
                             <a
-                                href="{{ route('notifications.index', array_filter(['filter' => 'all', 'q' => $search !== '' ? $search : null, 'date_from' => $dateFrom, 'date_to' => $dateTo, 'per_page' => $perPage !== 20 ? $perPage : null])) }}"
+                                href="{{ route('notifications.index', array_merge(['filter' => 'all'], $preservedQuery)) }}"
                                 @if ($filter === 'all') aria-current="true" @endif
                                 @class([
                                     'inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
@@ -75,7 +84,7 @@
                                 All
                             </a>
                             <a
-                                href="{{ route('notifications.index', array_filter(['filter' => 'starred', 'q' => $search !== '' ? $search : null, 'date_from' => $dateFrom, 'date_to' => $dateTo, 'per_page' => $perPage !== 20 ? $perPage : null])) }}"
+                                href="{{ route('notifications.index', array_merge(['filter' => 'starred'], $preservedQuery)) }}"
                                 @if ($filter === 'starred') aria-current="true" @endif
                                 @class([
                                     'inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500',
@@ -86,6 +95,25 @@
                                 Starred
                             </a>
                         </div>
+
+                        <x-settings.filter-select name="status" label="Filter by read status" class="w-40">
+                            <option value="" @selected($status === null)>All read statuses</option>
+                            <option value="unread" @selected($status === 'unread')>Unread</option>
+                            <option value="read" @selected($status === 'read')>Read</option>
+                        </x-settings.filter-select>
+
+                        <x-settings.filter-select name="delivery" label="Filter by delivery" class="w-44">
+                            <option value="" @selected($delivery === null)>All entries</option>
+                            <option value="received" @selected($delivery === 'received')>Received</option>
+                            <option value="delivered" @selected($delivery === 'delivered')>Delivered</option>
+                        </x-settings.filter-select>
+
+                        <x-settings.filter-select name="type" label="Filter by notification type" class="w-48">
+                            <option value="">All types</option>
+                            @foreach ($typeOptions as $typeOption)
+                                <option value="{{ $typeOption }}" @selected($type === $typeOption)>{{ $typeOption }}</option>
+                            @endforeach
+                        </x-settings.filter-select>
 
                         <div class="flex flex-wrap items-center gap-2 sm:ml-auto">
                             @if ($unreadCount > 0)
@@ -104,7 +132,7 @@
                             @endif
 
                             <a
-                                href="{{ route('notifications.index', array_filter(['filter' => $filter, 'q' => $search !== '' ? $search : null, 'date_from' => $dateFrom, 'date_to' => $dateTo, 'per_page' => $perPage !== 20 ? $perPage : null])) }}"
+                                href="{{ route('notifications.index', array_merge(['filter' => $filter], $preservedQuery)) }}"
                                 title="Refresh notifications"
                                 aria-label="Refresh notifications"
                                 class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"

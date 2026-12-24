@@ -1,10 +1,4 @@
 {
-  ".github/workflows/ci.yml": {
-    "mtime": 1797420883.6028645,
-    "seen": 1797588278.2264748,
-    "ast_hash": "7d5a64a114f6a0e75015c34f18f118da",
-    "semantic_hash": "7d5a64a114f6a0e75015c34f18f118da"
-  },
   "artisan": {
     "mtime": 1773754980.0,
     "seen": 1797588278.2264748,
@@ -12,16 +6,16 @@
     "semantic_hash": "e66bb13691f6184c762c196427d8e685"
   },
   "composer.json": {
-    "mtime": 1797645944.9369063,
-    "seen": 1797646716.4951196,
-    "ast_hash": "9ea5a1d83aea5d2cc4cf5e08afc90a6d",
+    "mtime": 1798111661.9101539,
+    "seen": 1798111744.0081165,
+    "ast_hash": "2c7b4643e51ff2255c9e59b385a14076",
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1773754980.0,
-    "seen": 1797588278.2264748,
-    "ast_hash": "07d7440dc017382991f9a7bd0151005a",
-    "semantic_hash": "07d7440dc017382991f9a7bd0151005a"
+    "mtime": 1797749392.175045,
+    "seen": 1797819053.4473116,
+    "ast_hash": "2da20449b4a725ac040defefe15ed2ee",
+    "semantic_hash": ""
   },
   "vite.config.js": {
     "mtime": 1773754980.0,
@@ -234,9 +228,9 @@
     "semantic_hash": ""
   },
   ".ai/guides/ACCOUNT-LIFECYCLE-AND-PASSPORT.md": {
-    "mtime": 1797646647.0798867,
-    "seen": 1797646716.4951196,
-    "ast_hash": "fccace3141916709a1dc349dc0bd4bbe",
+    "mtime": 1798085663.613631,
+    "seen": 1798111744.0081165,
+    "ast_hash": "84cabcd7c82e568db2e342d89d382775",
     "semantic_hash": ""
   },
   ".ai/guides/DATABASE-CHEATSHEET.md": {
@@ -270,9 +264,9 @@
     "semantic_hash": ""
   },
   ".ai/rules/app.md": {
-    "mtime": 1797646647.094886,
-    "seen": 1797646716.4951196,
-    "ast_hash": "87b3d536a97064d9f297a7b209ac9764",
+    "mtime": 1798097168.9297867,
+    "seen": 1798111744.0081165,
+    "ast_hash": "7e7fe605ef5424434b34d77ce23a3fb1",
     "semantic_hash": ""
   },
   ".ai/rules/composer-json.md": {
@@ -282,9 +276,9 @@
     "semantic_hash": ""
   },
   ".ai/rules/controllers.md": {
-    "mtime": 1797641983.5389936,
-    "seen": 1797642055.5709982,
-    "ast_hash": "c2c5316f9e98e0fe9ab627a963cada78",
+    "mtime": 1797818996.2148316,
+    "seen": 1797819053.4473116,
+    "ast_hash": "d5f84df44510cda55c0bef681e012691",
     "semantic_hash": ""
   },
   ".ai/rules/factories.md": {
@@ -300,27 +294,27 @@
     "semantic_hash": ""
   },
   ".ai/rules/migrations.md": {
-    "mtime": 1797646647.0798867,
-    "seen": 1797646716.4951196,
-    "ast_hash": "692549efef0ff4d7025906b605a70aca",
+    "mtime": 1797818996.1818302,
+    "seen": 1797819053.4473116,
+    "ast_hash": "257d8ed8b6f96f0117f27ac3aafc9e25",
     "semantic_hash": ""
   },
   ".ai/rules/models.md": {
-    "mtime": 1797646647.094886,
-    "seen": 1797646716.4951196,
-    "ast_hash": "a0e0a90fd8f129c3206a9240ab9a4fcc",
+    "mtime": 1797818996.1698313,
+    "seen": 1797819053.4473116,
+    "ast_hash": "1fcdd5f5aa37a4a63b6ceb0379a12f6c",
     "semantic_hash": ""
   },
   ".ai/rules/routes.md": {
-    "mtime": 1797641974.1120877,
-    "seen": 1797642055.5709982,
-    "ast_hash": "31fd4d5c05c37f8acb4596e0b75ccb46",
+    "mtime": 1798097168.9039037,
+    "seen": 1798111744.0081165,
+    "ast_hash": "4e00eca8972bc1a9032ebd03fd3090c0",
     "semantic_hash": ""
   },
   ".ai/rules/tests.md": {
-    "mtime": 1797641983.5389936,
-    "seen": 1797642055.5709982,
-    "ast_hash": "3d449b5574cff96d828b34a8d441aa7c",
+    "mtime": 1797818996.2834165,
+    "seen": 1797819053.4473116,
+    "ast_hash": "ecbe4a5ea780befd5aa6bcad114df17d",
     "semantic_hash": ""
   },
   ".opencode/commands/README.md": {
@@ -492,9 +486,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1797646650.8415055,
-    "seen": 1797646716.4951196,
-    "ast_hash": "11761133d5eee5d919accb1be2052725",
+    "mtime": 1798084742.8191495,
+    "seen": 1798111744.0081165,
+    "ast_hash": "a687e2d7e2607d9954c7fece91fbe5a5",
     "semantic_hash": ""
   },
   "README.md": {
@@ -527,10 +521,532 @@
     "ast_hash": "5c19863cf84de8b3304b3ff40f2a44e5",
     "semantic_hash": ""
   },
+  ".ai/rules/workflows/ci.yml": {
+    "mtime": 1797420883.6028645,
+    "seen": 1798072327.978314,
+    "ast_hash": "7d5a64a114f6a0e75015c34f18f118da",
+    "semantic_hash": ""
+  },
+  "install-windows.ps1": {
+    "mtime": 1797929876.8016534,
+    "seen": 1798072327.978314,
+    "ast_hash": "27259f5234234183f0bf8e1b3e00cc2c",
+    "semantic_hash": ""
+  },
+  "docs/course/README.md": {
+    "mtime": 1797909044.7080936,
+    "seen": 1798072327.978314,
+    "ast_hash": "1b6b8f51265a9a558fa7d3ba9bb80ef3",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/README.md": {
+    "mtime": 1797832206.439244,
+    "seen": 1798072327.978314,
+    "ast_hash": "550097ac31975730a4d6188879cebdfa",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-01.md": {
+    "mtime": 1797830920.9042785,
+    "seen": 1798072327.978314,
+    "ast_hash": "9366b4449421f7b30dd767a9867d315f",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-02.md": {
+    "mtime": 1797830942.2092018,
+    "seen": 1798072327.978314,
+    "ast_hash": "b4bb111313d957fc4f9a79ad4226f6fb",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-03.md": {
+    "mtime": 1797830963.7215073,
+    "seen": 1798072327.978314,
+    "ast_hash": "5b311c38843bc5048464560090bc4e0a",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-04.md": {
+    "mtime": 1797831187.4702382,
+    "seen": 1798072327.978314,
+    "ast_hash": "11590636f631d153ad9ef1bdc8fb643d",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-05.md": {
+    "mtime": 1797831187.4782536,
+    "seen": 1798072327.978314,
+    "ast_hash": "8c08c87ff7a374924a6772cbea3dec58",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-06.md": {
+    "mtime": 1797831187.4782536,
+    "seen": 1798072327.978314,
+    "ast_hash": "9966bcf5d26b431428fbca51207e674a",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-07.md": {
+    "mtime": 1797831187.4832394,
+    "seen": 1798072327.978314,
+    "ast_hash": "7d3fc3ecdfc10d923d780b945ed641c6",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-08.md": {
+    "mtime": 1797831257.6873367,
+    "seen": 1798072327.978314,
+    "ast_hash": "d3f27516fe7f49b682d688185cd37c82",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-09.md": {
+    "mtime": 1797831257.6873367,
+    "seen": 1798072327.978314,
+    "ast_hash": "cf210248325a3f3175666bd682a73c10",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-10.md": {
+    "mtime": 1797831257.6863375,
+    "seen": 1798072327.978314,
+    "ast_hash": "1e447afcead0fd5c41aa1c3e252b2942",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-11.md": {
+    "mtime": 1797831257.7093406,
+    "seen": 1798072327.978314,
+    "ast_hash": "83b3a48008010b6ef446de01a94fb006",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-12.md": {
+    "mtime": 1797831297.8031528,
+    "seen": 1798072327.978314,
+    "ast_hash": "fb5202b5fdae39c639f6b9ec7b0a55c8",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-13.md": {
+    "mtime": 1797831297.8061516,
+    "seen": 1798072327.978314,
+    "ast_hash": "d8662d1bc13b40804cf6d8fff24df5a2",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-14.md": {
+    "mtime": 1797831297.8061516,
+    "seen": 1798072327.978314,
+    "ast_hash": "4c09f24775bee0c47de14f8e10376f2a",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-15.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "7e4788c2a8d6a73a49e61b43d4879d10",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-16.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "658f442d035236f58f57c69d4cc9ca25",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-17.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "13ca0ea85c5a1125b03c92666e2a544d",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-18.md": {
+    "mtime": 1797831397.7745407,
+    "seen": 1798072327.978314,
+    "ast_hash": "22edaa92f1971aad6a5c13acf17694b2",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-19.md": {
+    "mtime": 1797831451.235618,
+    "seen": 1798072327.978314,
+    "ast_hash": "37e3d7fba3178a1e67c4c0d59d4c201a",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-20.md": {
+    "mtime": 1797831451.235618,
+    "seen": 1798072327.978314,
+    "ast_hash": "6fb60f9b045309d03f047374d522daac",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-21.md": {
+    "mtime": 1797831451.235618,
+    "seen": 1798072327.978314,
+    "ast_hash": "971dfc819ee557d42ef2a3e726f1a2a4",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-22.md": {
+    "mtime": 1797831836.4535172,
+    "seen": 1798072327.978314,
+    "ast_hash": "c29c7ee8c44913beb1c97d8000ac1309",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-23.md": {
+    "mtime": 1797831836.4575186,
+    "seen": 1798072327.978314,
+    "ast_hash": "1c2931b8bfbaa498a15d9ae1f332e3e5",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-24.md": {
+    "mtime": 1797832059.3463902,
+    "seen": 1798072327.978314,
+    "ast_hash": "b1989653f31e97ff461f6d60cdab7372",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-25.md": {
+    "mtime": 1797832080.4847925,
+    "seen": 1798072327.978314,
+    "ast_hash": "81a5ca2c36a89c78fac00184ca453449",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-26.md": {
+    "mtime": 1797832109.5379229,
+    "seen": 1798072327.978314,
+    "ast_hash": "a4136a93f1e979c518469db4453d7e66",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-27.md": {
+    "mtime": 1797832132.6966624,
+    "seen": 1798072327.978314,
+    "ast_hash": "0e36a2813ee867a5662fd31a810256b2",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-28.md": {
+    "mtime": 1797832160.1469336,
+    "seen": 1798072327.978314,
+    "ast_hash": "f439676cc1b5581c41d255c20297c487",
+    "semantic_hash": ""
+  },
+  "docs/course/capstone.md": {
+    "mtime": 1797909044.7031343,
+    "seen": 1798072327.978314,
+    "ast_hash": "98d0fd4b3dc7a4527690e71fd2b9b848",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-01.md": {
+    "mtime": 1797830920.9042785,
+    "seen": 1798072327.978314,
+    "ast_hash": "eacd15ea625022ff4c633e80b203a2d0",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-02.md": {
+    "mtime": 1797830942.2092018,
+    "seen": 1798072327.978314,
+    "ast_hash": "c555f48fe4fd486ef6d85f70ba17a678",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-03.md": {
+    "mtime": 1797830963.7215073,
+    "seen": 1798072327.978314,
+    "ast_hash": "6cc3d6e426396a3226ff012ede38a1eb",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-04.md": {
+    "mtime": 1797908984.1334915,
+    "seen": 1798072327.978314,
+    "ast_hash": "b1807fbad683a7fc1bf6f3eab6d28b47",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-05.md": {
+    "mtime": 1797831187.4702382,
+    "seen": 1798072327.978314,
+    "ast_hash": "c0cf1b460551c6d3693c60f5d550620a",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-06.md": {
+    "mtime": 1797831187.4702382,
+    "seen": 1798072327.978314,
+    "ast_hash": "1b47e41e8529115c183a074e6a9afc5b",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-07.md": {
+    "mtime": 1797831187.4832394,
+    "seen": 1798072327.978314,
+    "ast_hash": "1747ff1299fcf99c32849853ca81dd9a",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-08.md": {
+    "mtime": 1797908984.1334915,
+    "seen": 1798072327.978314,
+    "ast_hash": "ccbd42ded5298200a04a190610edcb10",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-09.md": {
+    "mtime": 1797831257.6873367,
+    "seen": 1798072327.978314,
+    "ast_hash": "b724e7d39abef7b2ac8322af08f20d51",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-10.md": {
+    "mtime": 1797831257.6873367,
+    "seen": 1798072327.978314,
+    "ast_hash": "c922e2d118155ebb88603430218567de",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-11.md": {
+    "mtime": 1797831257.7033403,
+    "seen": 1798072327.978314,
+    "ast_hash": "ea118b33c050d0f4a9b39bb8f6e670dc",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-12.md": {
+    "mtime": 1797831297.8031528,
+    "seen": 1798072327.978314,
+    "ast_hash": "b38696ecc84a7f4884f4d2b010a1db07",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-13.md": {
+    "mtime": 1797831297.8071525,
+    "seen": 1798072327.978314,
+    "ast_hash": "da956ea56a50559f18ca27846dacbdad",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-14.md": {
+    "mtime": 1797908984.1344914,
+    "seen": 1798072327.978314,
+    "ast_hash": "bbcb3fd8c62e149bb27c8d3fdb4ccba8",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-15.md": {
+    "mtime": 1797831397.7565708,
+    "seen": 1798072327.978314,
+    "ast_hash": "56b59c836ead2e6358f1b90ef946bee2",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-16.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "086e881c992a686510caed8984fab198",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-17.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "8dbd61e4b2624ef5306532581a3c5469",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-18.md": {
+    "mtime": 1797908984.1344914,
+    "seen": 1798072327.978314,
+    "ast_hash": "3c5bae485f6bd4d3b310a791d404bea5",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-19.md": {
+    "mtime": 1797831451.2346184,
+    "seen": 1798072327.978314,
+    "ast_hash": "da88af6c64ac1e0f230e01934fb81a37",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-20.md": {
+    "mtime": 1797831451.235618,
+    "seen": 1798072327.978314,
+    "ast_hash": "b3097711c87bd78c7b6feecaef4eaf39",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-21.md": {
+    "mtime": 1797908984.1354923,
+    "seen": 1798072327.978314,
+    "ast_hash": "cb9fc8d0a620eecc26e44c52b72e9ef7",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-22.md": {
+    "mtime": 1797831836.4535172,
+    "seen": 1798072327.978314,
+    "ast_hash": "51ac2dadc797c048680a4bd111657954",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-23.md": {
+    "mtime": 1797831836.4575186,
+    "seen": 1798072327.978314,
+    "ast_hash": "206d9a6272d81a5c7ad9c237ea5e38b7",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-24.md": {
+    "mtime": 1797832057.034877,
+    "seen": 1798072327.978314,
+    "ast_hash": "d0af3845d9f894823ce250feac5994ca",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-25.md": {
+    "mtime": 1797908984.1455088,
+    "seen": 1798072327.978314,
+    "ast_hash": "90b6c1afefe31d0c2506a458cc9f2857",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-26.md": {
+    "mtime": 1797832106.4002175,
+    "seen": 1798072327.978314,
+    "ast_hash": "bc325c2cd13de42268089f99957648fc",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-27.md": {
+    "mtime": 1797909023.5334485,
+    "seen": 1798072327.978314,
+    "ast_hash": "513396947fd38fbfe4c94fd5fce999a3",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-28.md": {
+    "mtime": 1797832153.73036,
+    "seen": 1798072327.978314,
+    "ast_hash": "2335595c10f63b2d20aa073f9ae4bd35",
+    "semantic_hash": ""
+  },
+  "docs/learn/00-START-HERE.md": {
+    "mtime": 1797829984.1343358,
+    "seen": 1798072327.978314,
+    "ast_hash": "e2e616d32bc16bccffaef629a5af0aee",
+    "semantic_hash": ""
+  },
+  "docs/learn/01-scaffold-and-setup.md": {
+    "mtime": 1797829990.1810045,
+    "seen": 1798072327.978314,
+    "ast_hash": "744029dc26ad048e31e65f9a124b5ccf",
+    "semantic_hash": ""
+  },
+  "docs/learn/02-architecture.md": {
+    "mtime": 1797829984.1353345,
+    "seen": 1798072327.978314,
+    "ast_hash": "5a70449a4a4d0926d5e13c586fa60aa3",
+    "semantic_hash": ""
+  },
+  "docs/learn/03-project-structure.md": {
+    "mtime": 1797829984.1343358,
+    "seen": 1798072327.978314,
+    "ast_hash": "d22d48d7923d23871b7aea22ffee1b80",
+    "semantic_hash": ""
+  },
+  "docs/learn/04-database.md": {
+    "mtime": 1797829984.1343358,
+    "seen": 1798072327.978314,
+    "ast_hash": "23dcd758524aafbbdc6f556c8c1f4763",
+    "semantic_hash": ""
+  },
+  "docs/learn/05-how-to-code-it-yourself.md": {
+    "mtime": 1797829717.9519558,
+    "seen": 1798072327.978314,
+    "ast_hash": "350d73e4bc367edd5b7223603f59e128",
+    "semantic_hash": ""
+  },
+  "docs/learn/06-glossary-and-cheatsheet.md": {
+    "mtime": 1797830022.8368294,
+    "seen": 1798072327.978314,
+    "ast_hash": "04dd58a2f0ca8c2bc9f743ce2f450b28",
+    "semantic_hash": ""
+  },
+  "docs/learn/_diagrams/README.md": {
+    "mtime": 1797829087.386104,
+    "seen": 1798072327.978314,
+    "ast_hash": "012cece7a5c26c43c33b50bb1671f25b",
+    "semantic_hash": ""
+  },
+  "docs/architecture/UAC-ARCHITECTURE-REPORT.md": {
+    "mtime": 1798103053.7663684,
+    "seen": 1798111744.0081165,
+    "ast_hash": "566732b9c2617558f353bc50ebffce5e",
+    "semantic_hash": ""
+  },
+  "docs/UAC_Architecture_Integration_Plan.pdf": {
+    "mtime": 1798105634.6936486,
+    "seen": 1798111744.0081165,
+    "ast_hash": "3db5c23bec520785bc2547c96c28a5e5",
+    "semantic_hash": ""
+  },
+  "docs/UAC_Redis_Integration_Plan.pdf": {
+    "mtime": 1798110427.2634168,
+    "seen": 1798111744.0081165,
+    "ast_hash": "9c17773f9ce30900147f75069d1ea6bb",
+    "semantic_hash": ""
+  },
+  "docs/arch-4-dev-architecture.png": {
+    "mtime": 1798109655.6061523,
+    "seen": 1798111744.0081165,
+    "ast_hash": "f92da57352924cb4e883160ae9f3ecae",
+    "semantic_hash": ""
+  },
+  "docs/arch-5-integration-map.png": {
+    "mtime": 1798109646.545823,
+    "seen": 1798111744.0081165,
+    "ast_hash": "97f07e70f7498e30aed57d6f04bbcf93",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/01-system-context.png": {
+    "mtime": 1798102743.531752,
+    "seen": 1798111744.0081165,
+    "ast_hash": "497564d4e7288f86f899847359e7acd4",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/02-request-lifecycle.png": {
+    "mtime": 1798102746.4545736,
+    "seen": 1798111744.0081165,
+    "ast_hash": "b6db3d8040bca5d29d5a7facb9967817",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/03-authentication-flow.png": {
+    "mtime": 1798102749.2106733,
+    "seen": 1798111744.0081165,
+    "ast_hash": "ff735ed3dbef027dcecd8a6972e17d80",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/04-account-lifecycle.png": {
+    "mtime": 1798102751.84138,
+    "seen": 1798111744.0081165,
+    "ast_hash": "9b314b76138102d015210af897c9c783",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/05-authorization-rbac.png": {
+    "mtime": 1798102754.8150115,
+    "seen": 1798111744.0081165,
+    "ast_hash": "1ee036f726d4633844e72fbba7d6462b",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/06-domain-modules.png": {
+    "mtime": 1798102757.9412742,
+    "seen": 1798111744.0081165,
+    "ast_hash": "368a5d46c715a85ffc7823c22b0d85d3",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/07-notification-pipeline.png": {
+    "mtime": 1798102760.8940456,
+    "seen": 1798111744.0081165,
+    "ast_hash": "e3024328abc98bf5559cdba774e886a9",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/08-theme-settings-pipeline.png": {
+    "mtime": 1798102763.8521273,
+    "seen": 1798111744.0081165,
+    "ast_hash": "c12dd70be63169dd154888fe3e113ba4",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/09-er-access.png": {
+    "mtime": 1798102766.9505892,
+    "seen": 1798111744.0081165,
+    "ast_hash": "3bf403bd79b7421d1ec2641d72c3e7a3",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/10-er-lifecycle.png": {
+    "mtime": 1798102770.123073,
+    "seen": 1798111744.0081165,
+    "ast_hash": "83c3255a288b2c89084f9c055cbcb19e",
+    "semantic_hash": ""
+  },
+  "docs/architecture/diagrams/11-er-notifications-settings.png": {
+    "mtime": 1798102773.1302571,
+    "seen": 1798111744.0081165,
+    "ast_hash": "ea3694eee31e18c15cb46a7c97a5bd5e",
+    "semantic_hash": ""
+  },
+  "docs/redis-integration-map.png": {
+    "mtime": 1798110102.8014379,
+    "seen": 1798111744.0081165,
+    "ast_hash": "e4a0bfa333b4af181fe61c416e47df02",
+    "semantic_hash": ""
+  },
+  "docs/redis-session-touchpoints.png": {
+    "mtime": 1798110105.087599,
+    "seen": 1798111744.0081165,
+    "ast_hash": "5166dea843e3df4d91893248d1e5d2bf",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
-    "mtime": 1797417471.7346885,
-    "seen": 1797642055.5709982,
-    "ast_hash": "2aa92ef0b16db635526d14469bd36012",
+    "mtime": 1797749392.1880445,
+    "seen": 1797819053.4473116,
+    "ast_hash": "e028808d2623f696d0b7bf69f7da0905",
     "semantic_hash": ""
   }
 }

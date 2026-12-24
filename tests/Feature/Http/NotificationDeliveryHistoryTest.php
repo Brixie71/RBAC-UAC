@@ -15,6 +15,8 @@ use App\Models\UserLevelPermission;
 use App\Services\Authorization\Allow;
 use Database\Seeders\UacFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -140,6 +142,48 @@ class NotificationDeliveryHistoryTest extends TestCase
             ->assertOk()
             ->assertSee('failed@example.test')
             ->assertDontSee('suppressed@example.test');
+    }
+
+    public function test_the_delivery_history_filters_by_date_time_range_in_manila_time(): void
+    {
+        $included = NotificationDelivery::factory()->failed()->create([
+            'recipient_email' => 'included-delivery@example.test',
+            'notification_type' => 'password_changed',
+        ]);
+        DB::table('notification_deliveries')->where('id', $included->getKey())->update([
+            'created_at' => Carbon::parse('2026-12-16 10:00:00', 'Asia/Manila')->utc(),
+        ]);
+
+        $afternoon = NotificationDelivery::factory()->failed()->create([
+            'recipient_email' => 'afternoon-delivery@example.test',
+            'notification_type' => 'password_changed',
+        ]);
+        DB::table('notification_deliveries')->where('id', $afternoon->getKey())->update([
+            'created_at' => Carbon::parse('2026-12-16 13:00:00', 'Asia/Manila')->utc(),
+        ]);
+
+        $excluded = NotificationDelivery::factory()->failed()->create([
+            'recipient_email' => 'excluded-delivery@example.test',
+            'notification_type' => 'password_changed',
+        ]);
+        DB::table('notification_deliveries')->where('id', $excluded->getKey())->update([
+            'created_at' => Carbon::parse('2026-12-14 10:00:00', 'Asia/Manila')->utc(),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('list.Notifications.php', [
+                'date_from' => '2026-12-16 00:00',
+                'date_to' => '2026-12-16 11:59',
+            ]))
+            ->assertOk()
+            ->assertSee('data-flatpickr', false)
+            ->assertSee('name="date_from"', false)
+            ->assertSee('name="date_to"', false)
+            ->assertSee('value="2026-12-16 00:00"', false)
+            ->assertSee('included-delivery@example.test')
+            ->assertDontSee('afternoon-delivery@example.test')
+            ->assertDontSee('excluded-delivery@example.test')
+            ->assertSee('class="space-y-3 md:hidden"', false);
     }
 
     public function test_a_suppressed_delivery_shows_its_reason_and_has_no_retry_control(): void

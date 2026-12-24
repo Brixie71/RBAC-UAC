@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class UserRole extends Model
 {
@@ -28,6 +29,14 @@ class UserRole extends Model
     public function levels(): BelongsToMany
     {
         return $this->belongsToMany(UserLevel::class, 'user_role_levels', 'role_id', 'user_level_id');
+    }
+
+    /**
+     * @return HasOne<RoleThemePolicy, $this>
+     */
+    public function themePolicy(): HasOne
+    {
+        return $this->hasOne(RoleThemePolicy::class, 'role_id', 'role_id');
     }
 
     /**

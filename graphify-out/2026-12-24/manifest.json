@@ -1,0 +1,944 @@
+{
+  "artisan": {
+    "mtime": 1773754980.0,
+    "seen": 1797588278.2264748,
+    "ast_hash": "e66bb13691f6184c762c196427d8e685",
+    "semantic_hash": "e66bb13691f6184c762c196427d8e685"
+  },
+  "composer.json": {
+    "mtime": 1797645944.9369063,
+    "seen": 1797646716.4951196,
+    "ast_hash": "9ea5a1d83aea5d2cc4cf5e08afc90a6d",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1797749392.175045,
+    "seen": 1797819053.4473116,
+    "ast_hash": "2da20449b4a725ac040defefe15ed2ee",
+    "semantic_hash": ""
+  },
+  "vite.config.js": {
+    "mtime": 1773754980.0,
+    "seen": 1797588278.2264748,
+    "ast_hash": "60c40741a9c5b915a5e5542cfb23bc25",
+    "semantic_hash": "60c40741a9c5b915a5e5542cfb23bc25"
+  },
+  ".agents/skills/infer-conventions/SKILL.md": {
+    "mtime": 1797587482.210171,
+    "seen": 1797642055.5709982,
+    "ast_hash": "206c7eeb66e70db845fc226f26f8af99",
+    "semantic_hash": ""
+  },
+  ".agents/skills/infer-conventions/references/checklist.md": {
+    "mtime": 1795432800.033897,
+    "seen": 1797642055.5709982,
+    "ast_hash": "1c13ae1393a4e3d45f91a9e8091eb16b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/SKILL.md": {
+    "mtime": 1797586871.1963067,
+    "seen": 1797642055.5709982,
+    "ast_hash": "d2851a6aa5d6cc74a139807de036a28f",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/advanced-queries.md": {
+    "mtime": 1795432800.065869,
+    "seen": 1797642055.5709982,
+    "ast_hash": "afaf7726014326d87c7b4caa907e161f",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/architecture.md": {
+    "mtime": 1795432800.0799105,
+    "seen": 1797642055.5709982,
+    "ast_hash": "7ad2c1b32fb8c1704f39910c298d2e61",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/blade-views.md": {
+    "mtime": 1795432800.0869062,
+    "seen": 1797642055.5709982,
+    "ast_hash": "6cbe4cb951b29e5b5a0f096102d9f6a6",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/caching.md": {
+    "mtime": 1795432800.1039066,
+    "seen": 1797642055.5709982,
+    "ast_hash": "193e9df77791aa17e0988c10bede2279",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/collections.md": {
+    "mtime": 1795432800.1189058,
+    "seen": 1797642055.5709982,
+    "ast_hash": "96ddd6d8c49ea6c4404a719c8f6bbbac",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/config.md": {
+    "mtime": 1795432800.1369066,
+    "seen": 1797642055.5709982,
+    "ast_hash": "467588b100ab65bc0a734d16504a9b87",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/db-performance.md": {
+    "mtime": 1795432800.1494317,
+    "seen": 1797642055.5709982,
+    "ast_hash": "7c7ed9a7d5db732c16b81670b5cd7f18",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/eloquent.md": {
+    "mtime": 1795432800.1674335,
+    "seen": 1797642055.5709982,
+    "ast_hash": "b3b18c5c90ce27358f18c5df63e1f7f2",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/error-handling.md": {
+    "mtime": 1795432800.1844308,
+    "seen": 1797642055.5709982,
+    "ast_hash": "f4fcc405e4a5e7c2e978c001404837c4",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/events-notifications.md": {
+    "mtime": 1795432800.194432,
+    "seen": 1797642055.5709982,
+    "ast_hash": "c02777263fcbb8b9af0b3a80605e56b4",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/http-client.md": {
+    "mtime": 1795432800.21743,
+    "seen": 1797642055.5709982,
+    "ast_hash": "be280a69193f7eee3aa982df927736c0",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/mail.md": {
+    "mtime": 1795432800.2264316,
+    "seen": 1797642055.5709982,
+    "ast_hash": "e50dc4e83911a5e1406e9c6d26257ce8",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/migrations.md": {
+    "mtime": 1795432800.2424324,
+    "seen": 1797642055.5709982,
+    "ast_hash": "175c381efdbac1295574af4e6c91c0a5",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/queue-jobs.md": {
+    "mtime": 1795432800.2584314,
+    "seen": 1797642055.5709982,
+    "ast_hash": "6f52a12bdfdb3e46076152890c9d88ad",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/routing.md": {
+    "mtime": 1795432800.273953,
+    "seen": 1797642055.5709982,
+    "ast_hash": "fe942b6f4d0d40020f891a81e073290e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/scheduling.md": {
+    "mtime": 1795432800.284479,
+    "seen": 1797642055.5709982,
+    "ast_hash": "d5f6a071c9b69d395644946acc9530a7",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/security.md": {
+    "mtime": 1795432800.3165078,
+    "seen": 1797642055.5709982,
+    "ast_hash": "3a553738afac05d4bb4851a40f30d117",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/style.md": {
+    "mtime": 1795432800.3314786,
+    "seen": 1797642055.5709982,
+    "ast_hash": "0b226bcba990eba7d0f8f925af7c633b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/laravel-best-practices/rules/validation.md": {
+    "mtime": 1795432800.3444757,
+    "seen": 1797642055.5709982,
+    "ast_hash": "93fcc84e1c88e2221ab1fb147785c065",
+    "semantic_hash": ""
+  },
+  ".agents/skills/tailwindcss-development/SKILL.md": {
+    "mtime": 1797586871.1703048,
+    "seen": 1797642055.5709982,
+    "ast_hash": "38b90bf0c0cdf9b2ce428913a33c787a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/SKILL.md": {
+    "mtime": 1797586871.1963067,
+    "seen": 1797642055.5709982,
+    "ast_hash": "6a03ed8f958824604b2e95cdc5ac69ae",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/assertions.md": {
+    "mtime": 1797586871.1703048,
+    "seen": 1797642055.5709982,
+    "ast_hash": "d904cbce8151d4c82719264eb63670bf",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/endpoint-tests.md": {
+    "mtime": 1795432800.376997,
+    "seen": 1797642055.5709982,
+    "ast_hash": "aa46aec145f62f92d3c0c7c7e2f4b003",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/finding-features.md": {
+    "mtime": 1797586871.1703048,
+    "seen": 1797642055.5709982,
+    "ast_hash": "d9b304abbf8f9341d9cf5c558c0106fd",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/isolation.md": {
+    "mtime": 1795432800.4105241,
+    "seen": 1797642055.5709982,
+    "ast_hash": "53bff9232b0babe9e50694508797c7cd",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/naming.md": {
+    "mtime": 1795432800.4265244,
+    "seen": 1797642055.5709982,
+    "ast_hash": "167310af18bffc52f0ef304b8f526c51",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/performance.md": {
+    "mtime": 1797586871.1703048,
+    "seen": 1797642055.5709982,
+    "ast_hash": "17966e58ba77e52a00dbc7f604f1efb5",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/review.md": {
+    "mtime": 1795432800.458047,
+    "seen": 1797642055.5709982,
+    "ast_hash": "b4248be32c14c93295ae346dd4a04682",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/security.md": {
+    "mtime": 1795432800.4770465,
+    "seen": 1797642055.5709982,
+    "ast_hash": "706e32b2ceea45ed0a0e186224afa199",
+    "semantic_hash": ""
+  },
+  ".agents/skills/testing-best-practices/rules/test-data.md": {
+    "mtime": 1795432800.4910464,
+    "seen": 1797642055.5709982,
+    "ast_hash": "a54d830ae02d23bc428033a51152de84",
+    "semantic_hash": ""
+  },
+  ".agents/skills/uac-laravel-engineering/SKILL.md": {
+    "mtime": 1797642039.6056893,
+    "seen": 1797642055.5709982,
+    "ast_hash": "320af5bcff6f01ecd962698e094938c5",
+    "semantic_hash": ""
+  },
+  ".ai/guides/ACCOUNT-LIFECYCLE-AND-PASSPORT.md": {
+    "mtime": 1798072209.6914816,
+    "seen": 1798072327.978314,
+    "ast_hash": "dbc2dc566696e1fc3eab7b966e684394",
+    "semantic_hash": ""
+  },
+  ".ai/guides/DATABASE-CHEATSHEET.md": {
+    "mtime": 1797641993.6971252,
+    "seen": 1797642055.5709982,
+    "ast_hash": "23b1d0bd64cee19de0a250f35dbb1b7b",
+    "semantic_hash": ""
+  },
+  ".ai/guides/DATABASE-WORKFLOW.md": {
+    "mtime": 1797419436.7750008,
+    "seen": 1797642055.5709982,
+    "ast_hash": "335c06237d961accf7d74abc528637fb",
+    "semantic_hash": ""
+  },
+  ".ai/guides/ELOQUENT-RELATIONSHIP-LAYER-FINALIZATION.md": {
+    "mtime": 1797642011.7401972,
+    "seen": 1797642055.5709982,
+    "ast_hash": "ab2e6a9f68caf0d47f96ee48c041df56",
+    "semantic_hash": ""
+  },
+  ".ai/guides/ELOQUENT-RELATIONSHIPS-AND-MODEL-EXCEPTIONS.md": {
+    "mtime": 1797642003.6284852,
+    "seen": 1797642055.5709982,
+    "ast_hash": "e18cb0b43396dbd0dc0175a8dfe26a2a",
+    "semantic_hash": ""
+  },
+  ".ai/guides/ELOQUENT-RELATIONSHIPS-CHEATSHEET.md": {
+    "mtime": 1797642054.052161,
+    "seen": 1797642055.5709982,
+    "ast_hash": "b0ea8e477188b782bfbcfa54363518ff",
+    "semantic_hash": ""
+  },
+  ".ai/rules/app.md": {
+    "mtime": 1798072209.6914816,
+    "seen": 1798072327.978314,
+    "ast_hash": "3158307f6ee0c87cd736fc28b7659804",
+    "semantic_hash": ""
+  },
+  ".ai/rules/composer-json.md": {
+    "mtime": 1797646073.1532853,
+    "seen": 1797646716.4951196,
+    "ast_hash": "f08b3c8b983772dd4895ada128750d2f",
+    "semantic_hash": ""
+  },
+  ".ai/rules/controllers.md": {
+    "mtime": 1797818996.2148316,
+    "seen": 1797819053.4473116,
+    "ast_hash": "d5f84df44510cda55c0bef681e012691",
+    "semantic_hash": ""
+  },
+  ".ai/rules/factories.md": {
+    "mtime": 1797641983.5389936,
+    "seen": 1797642055.5709982,
+    "ast_hash": "ea39440a395249ff2b5f6a1e36e4db41",
+    "semantic_hash": ""
+  },
+  ".ai/rules/index.md": {
+    "mtime": 1797641983.5389936,
+    "seen": 1797642055.5709982,
+    "ast_hash": "b85ef3ff5068731c402df6ad36e302d5",
+    "semantic_hash": ""
+  },
+  ".ai/rules/migrations.md": {
+    "mtime": 1797818996.1818302,
+    "seen": 1797819053.4473116,
+    "ast_hash": "257d8ed8b6f96f0117f27ac3aafc9e25",
+    "semantic_hash": ""
+  },
+  ".ai/rules/models.md": {
+    "mtime": 1797818996.1698313,
+    "seen": 1797819053.4473116,
+    "ast_hash": "1fcdd5f5aa37a4a63b6ceb0379a12f6c",
+    "semantic_hash": ""
+  },
+  ".ai/rules/routes.md": {
+    "mtime": 1797818996.20383,
+    "seen": 1797819053.4473116,
+    "ast_hash": "4569eca5d570ded0f6f64bd3e466f9d8",
+    "semantic_hash": ""
+  },
+  ".ai/rules/tests.md": {
+    "mtime": 1797818996.2834165,
+    "seen": 1797819053.4473116,
+    "ast_hash": "ecbe4a5ea780befd5aa6bcad114df17d",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/README.md": {
+    "mtime": 1797587141.5471516,
+    "seen": 1797642055.5709982,
+    "ast_hash": "6a1a1b001f900ee7ce275691ba829074",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/add-column.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "edc3aea3879ddfe9ac16af0d845d751f",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/apply-migration.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "cd053979f24614e4c5926970a6c91817",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/create-pivot.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "bd576dc512817821b940a0c1aa66a303",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/create-table.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "f44df7b9a3abfb9499f4468407cd0f2a",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/drop-column.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "a80c14db6456a0013d5d70135e7de2ab",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/drop-table.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "1a615182714db261a71207c6982dfa11",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/modify-column.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "19272eb67c7652fd04166324157549fc",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/rbac-plan.md": {
+    "mtime": 1797587187.0335817,
+    "seen": 1797642055.5709982,
+    "ast_hash": "0cca5f9a440d2fb67cd2b4c7f794cb2d",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/relationships.md": {
+    "mtime": 1797587193.3359475,
+    "seen": 1797642055.5709982,
+    "ast_hash": "dec1b8a9db8fbe7564f1299629245981",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/review-migration.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "b9629db8428fa57052784cfa70653877",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/db/status.md": {
+    "mtime": 1793577936.0,
+    "seen": 1797642055.5709982,
+    "ast_hash": "75b6f9963bd7ba609874baa3844ac71d",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/docs/review.md": {
+    "mtime": 1797587180.2880318,
+    "seen": 1797642055.5709982,
+    "ast_hash": "a4e43268ccf325fae4abea62c7ca1b67",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/docs/sync.md": {
+    "mtime": 1797587180.2880318,
+    "seen": 1797642055.5709982,
+    "ast_hash": "0ae89dc20d9b65c6ca80b8b26775f289",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/handoff/summary.md": {
+    "mtime": 1797587180.314033,
+    "seen": 1797642055.5709982,
+    "ast_hash": "7cf4afd6daab6845eebaa0714fdb6468",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/laravel/implement.md": {
+    "mtime": 1797587141.5511549,
+    "seen": 1797642055.5709982,
+    "ast_hash": "5e7ed8b66328b10880fda05c85b2d571",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/laravel/pint.md": {
+    "mtime": 1797587141.5481527,
+    "seen": 1797642055.5709982,
+    "ast_hash": "93fa391c67bfcc4ac3cbee9e7ce94a1d",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/laravel/review.md": {
+    "mtime": 1793873308.3953347,
+    "seen": 1797642055.5709982,
+    "ast_hash": "1357ca702c65a163f131e17e2500dff8",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/laravel/test.md": {
+    "mtime": 1797587141.5511549,
+    "seen": 1797642055.5709982,
+    "ast_hash": "284a793242fd31c129b4ebd9c8dcc94a",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/project/analyze.md": {
+    "mtime": 1797587141.5531554,
+    "seen": 1797642055.5709982,
+    "ast_hash": "7d0c0480c312f69922918e4b8d5ca5d3",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/project/continue.md": {
+    "mtime": 1797587141.5531554,
+    "seen": 1797642055.5709982,
+    "ast_hash": "1f165ce6c4903ea7f37b617154d0a94a",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/project/handoff.md": {
+    "mtime": 1797587141.5531554,
+    "seen": 1797642055.5709982,
+    "ast_hash": "8189d945a4bb0f817e5882ea3235798e",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/project/status.md": {
+    "mtime": 1797587141.5531554,
+    "seen": 1797642055.5709982,
+    "ast_hash": "f066d29eb22b0d722ce072d6f45c1f3b",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/quality/audit.md": {
+    "mtime": 1793873328.9495385,
+    "seen": 1797642055.5709982,
+    "ast_hash": "aef537da936afca65dbc9a6ad2818aa9",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/quality/regression.md": {
+    "mtime": 1793873328.9485445,
+    "seen": 1797642055.5709982,
+    "ast_hash": "80714959ba048bb4a842c9466e8a1448",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/quality/test-failure.md": {
+    "mtime": 1797587180.2870529,
+    "seen": 1797642055.5709982,
+    "ast_hash": "c1f35fd83226e08705edfe8b4ec94c7f",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/security/authorization-review.md": {
+    "mtime": 1797587180.2880318,
+    "seen": 1797642055.5709982,
+    "ast_hash": "d340a4c5822174c54af36bf74a61ac6c",
+    "semantic_hash": ""
+  },
+  ".opencode/commands/security/review.md": {
+    "mtime": 1797587180.2870529,
+    "seen": 1797642055.5709982,
+    "ast_hash": "be53d5b88e7edd91653d353b86586cd1",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1798072209.6914816,
+    "seen": 1798072327.978314,
+    "ast_hash": "7602e5e7e76c801526460a5f028a113a",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797420766.540837,
+    "seen": 1797642055.5709982,
+    "ast_hash": "1a258b52fa12529d66f340cde81bed9e",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-18-uac-account-verification.md": {
+    "mtime": 1797591410.793355,
+    "seen": 1797642055.5709982,
+    "ast_hash": "022dc5f76a4f019b9bf4a1c4e5785558",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-18-uac-account-verification-design.md": {
+    "mtime": 1797590875.6323109,
+    "seen": 1797642055.5709982,
+    "ast_hash": "b7e1ab6318a214fd9f905cb2e0999619",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/plans/2026-12-19-admin-account-activity-notifications.md": {
+    "mtime": 1797646485.6647081,
+    "seen": 1797646716.4951196,
+    "ast_hash": "64e5d1d76978461c7fc9851d2b1733fc",
+    "semantic_hash": ""
+  },
+  "docs/superpowers/specs/2026-12-19-admin-account-activity-notifications-design.md": {
+    "mtime": 1797646485.6647081,
+    "seen": 1797646716.4951196,
+    "ast_hash": "5c19863cf84de8b3304b3ff40f2a44e5",
+    "semantic_hash": ""
+  },
+  ".ai/rules/workflows/ci.yml": {
+    "mtime": 1797420883.6028645,
+    "seen": 1798072327.978314,
+    "ast_hash": "7d5a64a114f6a0e75015c34f18f118da",
+    "semantic_hash": ""
+  },
+  "install-windows.ps1": {
+    "mtime": 1797929876.8016534,
+    "seen": 1798072327.978314,
+    "ast_hash": "27259f5234234183f0bf8e1b3e00cc2c",
+    "semantic_hash": ""
+  },
+  "docs/course/README.md": {
+    "mtime": 1797909044.7080936,
+    "seen": 1798072327.978314,
+    "ast_hash": "1b6b8f51265a9a558fa7d3ba9bb80ef3",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/README.md": {
+    "mtime": 1797832206.439244,
+    "seen": 1798072327.978314,
+    "ast_hash": "550097ac31975730a4d6188879cebdfa",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-01.md": {
+    "mtime": 1797830920.9042785,
+    "seen": 1798072327.978314,
+    "ast_hash": "9366b4449421f7b30dd767a9867d315f",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-02.md": {
+    "mtime": 1797830942.2092018,
+    "seen": 1798072327.978314,
+    "ast_hash": "b4bb111313d957fc4f9a79ad4226f6fb",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-03.md": {
+    "mtime": 1797830963.7215073,
+    "seen": 1798072327.978314,
+    "ast_hash": "5b311c38843bc5048464560090bc4e0a",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-04.md": {
+    "mtime": 1797831187.4702382,
+    "seen": 1798072327.978314,
+    "ast_hash": "11590636f631d153ad9ef1bdc8fb643d",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-05.md": {
+    "mtime": 1797831187.4782536,
+    "seen": 1798072327.978314,
+    "ast_hash": "8c08c87ff7a374924a6772cbea3dec58",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-06.md": {
+    "mtime": 1797831187.4782536,
+    "seen": 1798072327.978314,
+    "ast_hash": "9966bcf5d26b431428fbca51207e674a",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-07.md": {
+    "mtime": 1797831187.4832394,
+    "seen": 1798072327.978314,
+    "ast_hash": "7d3fc3ecdfc10d923d780b945ed641c6",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-08.md": {
+    "mtime": 1797831257.6873367,
+    "seen": 1798072327.978314,
+    "ast_hash": "d3f27516fe7f49b682d688185cd37c82",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-09.md": {
+    "mtime": 1797831257.6873367,
+    "seen": 1798072327.978314,
+    "ast_hash": "cf210248325a3f3175666bd682a73c10",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-10.md": {
+    "mtime": 1797831257.6863375,
+    "seen": 1798072327.978314,
+    "ast_hash": "1e447afcead0fd5c41aa1c3e252b2942",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-11.md": {
+    "mtime": 1797831257.7093406,
+    "seen": 1798072327.978314,
+    "ast_hash": "83b3a48008010b6ef446de01a94fb006",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-12.md": {
+    "mtime": 1797831297.8031528,
+    "seen": 1798072327.978314,
+    "ast_hash": "fb5202b5fdae39c639f6b9ec7b0a55c8",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-13.md": {
+    "mtime": 1797831297.8061516,
+    "seen": 1798072327.978314,
+    "ast_hash": "d8662d1bc13b40804cf6d8fff24df5a2",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-14.md": {
+    "mtime": 1797831297.8061516,
+    "seen": 1798072327.978314,
+    "ast_hash": "4c09f24775bee0c47de14f8e10376f2a",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-15.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "7e4788c2a8d6a73a49e61b43d4879d10",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-16.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "658f442d035236f58f57c69d4cc9ca25",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-17.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "13ca0ea85c5a1125b03c92666e2a544d",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-18.md": {
+    "mtime": 1797831397.7745407,
+    "seen": 1798072327.978314,
+    "ast_hash": "22edaa92f1971aad6a5c13acf17694b2",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-19.md": {
+    "mtime": 1797831451.235618,
+    "seen": 1798072327.978314,
+    "ast_hash": "37e3d7fba3178a1e67c4c0d59d4c201a",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-20.md": {
+    "mtime": 1797831451.235618,
+    "seen": 1798072327.978314,
+    "ast_hash": "6fb60f9b045309d03f047374d522daac",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-21.md": {
+    "mtime": 1797831451.235618,
+    "seen": 1798072327.978314,
+    "ast_hash": "971dfc819ee557d42ef2a3e726f1a2a4",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-22.md": {
+    "mtime": 1797831836.4535172,
+    "seen": 1798072327.978314,
+    "ast_hash": "c29c7ee8c44913beb1c97d8000ac1309",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-23.md": {
+    "mtime": 1797831836.4575186,
+    "seen": 1798072327.978314,
+    "ast_hash": "1c2931b8bfbaa498a15d9ae1f332e3e5",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-24.md": {
+    "mtime": 1797832059.3463902,
+    "seen": 1798072327.978314,
+    "ast_hash": "b1989653f31e97ff461f6d60cdab7372",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-25.md": {
+    "mtime": 1797832080.4847925,
+    "seen": 1798072327.978314,
+    "ast_hash": "81a5ca2c36a89c78fac00184ca453449",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-26.md": {
+    "mtime": 1797832109.5379229,
+    "seen": 1798072327.978314,
+    "ast_hash": "a4136a93f1e979c518469db4453d7e66",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-27.md": {
+    "mtime": 1797832132.6966624,
+    "seen": 1798072327.978314,
+    "ast_hash": "0e36a2813ee867a5662fd31a810256b2",
+    "semantic_hash": ""
+  },
+  "docs/course/answers/day-28.md": {
+    "mtime": 1797832160.1469336,
+    "seen": 1798072327.978314,
+    "ast_hash": "f439676cc1b5581c41d255c20297c487",
+    "semantic_hash": ""
+  },
+  "docs/course/capstone.md": {
+    "mtime": 1797909044.7031343,
+    "seen": 1798072327.978314,
+    "ast_hash": "98d0fd4b3dc7a4527690e71fd2b9b848",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-01.md": {
+    "mtime": 1797830920.9042785,
+    "seen": 1798072327.978314,
+    "ast_hash": "eacd15ea625022ff4c633e80b203a2d0",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-02.md": {
+    "mtime": 1797830942.2092018,
+    "seen": 1798072327.978314,
+    "ast_hash": "c555f48fe4fd486ef6d85f70ba17a678",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-03.md": {
+    "mtime": 1797830963.7215073,
+    "seen": 1798072327.978314,
+    "ast_hash": "6cc3d6e426396a3226ff012ede38a1eb",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-04.md": {
+    "mtime": 1797908984.1334915,
+    "seen": 1798072327.978314,
+    "ast_hash": "b1807fbad683a7fc1bf6f3eab6d28b47",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-05.md": {
+    "mtime": 1797831187.4702382,
+    "seen": 1798072327.978314,
+    "ast_hash": "c0cf1b460551c6d3693c60f5d550620a",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-06.md": {
+    "mtime": 1797831187.4702382,
+    "seen": 1798072327.978314,
+    "ast_hash": "1b47e41e8529115c183a074e6a9afc5b",
+    "semantic_hash": ""
+  },
+  "docs/course/week-1-foundations/day-07.md": {
+    "mtime": 1797831187.4832394,
+    "seen": 1798072327.978314,
+    "ast_hash": "1747ff1299fcf99c32849853ca81dd9a",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-08.md": {
+    "mtime": 1797908984.1334915,
+    "seen": 1798072327.978314,
+    "ast_hash": "ccbd42ded5298200a04a190610edcb10",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-09.md": {
+    "mtime": 1797831257.6873367,
+    "seen": 1798072327.978314,
+    "ast_hash": "b724e7d39abef7b2ac8322af08f20d51",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-10.md": {
+    "mtime": 1797831257.6873367,
+    "seen": 1798072327.978314,
+    "ast_hash": "c922e2d118155ebb88603430218567de",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-11.md": {
+    "mtime": 1797831257.7033403,
+    "seen": 1798072327.978314,
+    "ast_hash": "ea118b33c050d0f4a9b39bb8f6e670dc",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-12.md": {
+    "mtime": 1797831297.8031528,
+    "seen": 1798072327.978314,
+    "ast_hash": "b38696ecc84a7f4884f4d2b010a1db07",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-13.md": {
+    "mtime": 1797831297.8071525,
+    "seen": 1798072327.978314,
+    "ast_hash": "da956ea56a50559f18ca27846dacbdad",
+    "semantic_hash": ""
+  },
+  "docs/course/week-2-how-it-works/day-14.md": {
+    "mtime": 1797908984.1344914,
+    "seen": 1798072327.978314,
+    "ast_hash": "bbcb3fd8c62e149bb27c8d3fdb4ccba8",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-15.md": {
+    "mtime": 1797831397.7565708,
+    "seen": 1798072327.978314,
+    "ast_hash": "56b59c836ead2e6358f1b90ef946bee2",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-16.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "086e881c992a686510caed8984fab198",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-17.md": {
+    "mtime": 1797831397.7615345,
+    "seen": 1798072327.978314,
+    "ast_hash": "8dbd61e4b2624ef5306532581a3c5469",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-18.md": {
+    "mtime": 1797908984.1344914,
+    "seen": 1798072327.978314,
+    "ast_hash": "3c5bae485f6bd4d3b310a791d404bea5",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-19.md": {
+    "mtime": 1797831451.2346184,
+    "seen": 1798072327.978314,
+    "ast_hash": "da88af6c64ac1e0f230e01934fb81a37",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-20.md": {
+    "mtime": 1797831451.235618,
+    "seen": 1798072327.978314,
+    "ast_hash": "b3097711c87bd78c7b6feecaef4eaf39",
+    "semantic_hash": ""
+  },
+  "docs/course/week-3-building/day-21.md": {
+    "mtime": 1797908984.1354923,
+    "seen": 1798072327.978314,
+    "ast_hash": "cb9fc8d0a620eecc26e44c52b72e9ef7",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-22.md": {
+    "mtime": 1797831836.4535172,
+    "seen": 1798072327.978314,
+    "ast_hash": "51ac2dadc797c048680a4bd111657954",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-23.md": {
+    "mtime": 1797831836.4575186,
+    "seen": 1798072327.978314,
+    "ast_hash": "206d9a6272d81a5c7ad9c237ea5e38b7",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-24.md": {
+    "mtime": 1797832057.034877,
+    "seen": 1798072327.978314,
+    "ast_hash": "d0af3845d9f894823ce250feac5994ca",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-25.md": {
+    "mtime": 1797908984.1455088,
+    "seen": 1798072327.978314,
+    "ast_hash": "90b6c1afefe31d0c2506a458cc9f2857",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-26.md": {
+    "mtime": 1797832106.4002175,
+    "seen": 1798072327.978314,
+    "ast_hash": "bc325c2cd13de42268089f99957648fc",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-27.md": {
+    "mtime": 1797909023.5334485,
+    "seen": 1798072327.978314,
+    "ast_hash": "513396947fd38fbfe4c94fd5fce999a3",
+    "semantic_hash": ""
+  },
+  "docs/course/week-4-on-your-own/day-28.md": {
+    "mtime": 1797832153.73036,
+    "seen": 1798072327.978314,
+    "ast_hash": "2335595c10f63b2d20aa073f9ae4bd35",
+    "semantic_hash": ""
+  },
+  "docs/learn/00-START-HERE.md": {
+    "mtime": 1797829984.1343358,
+    "seen": 1798072327.978314,
+    "ast_hash": "e2e616d32bc16bccffaef629a5af0aee",
+    "semantic_hash": ""
+  },
+  "docs/learn/01-scaffold-and-setup.md": {
+    "mtime": 1797829990.1810045,
+    "seen": 1798072327.978314,
+    "ast_hash": "744029dc26ad048e31e65f9a124b5ccf",
+    "semantic_hash": ""
+  },
+  "docs/learn/02-architecture.md": {
+    "mtime": 1797829984.1353345,
+    "seen": 1798072327.978314,
+    "ast_hash": "5a70449a4a4d0926d5e13c586fa60aa3",
+    "semantic_hash": ""
+  },
+  "docs/learn/03-project-structure.md": {
+    "mtime": 1797829984.1343358,
+    "seen": 1798072327.978314,
+    "ast_hash": "d22d48d7923d23871b7aea22ffee1b80",
+    "semantic_hash": ""
+  },
+  "docs/learn/04-database.md": {
+    "mtime": 1797829984.1343358,
+    "seen": 1798072327.978314,
+    "ast_hash": "23dcd758524aafbbdc6f556c8c1f4763",
+    "semantic_hash": ""
+  },
+  "docs/learn/05-how-to-code-it-yourself.md": {
+    "mtime": 1797829717.9519558,
+    "seen": 1798072327.978314,
+    "ast_hash": "350d73e4bc367edd5b7223603f59e128",
+    "semantic_hash": ""
+  },
+  "docs/learn/06-glossary-and-cheatsheet.md": {
+    "mtime": 1797830022.8368294,
+    "seen": 1798072327.978314,
+    "ast_hash": "04dd58a2f0ca8c2bc9f743ce2f450b28",
+    "semantic_hash": ""
+  },
+  "docs/learn/_diagrams/README.md": {
+    "mtime": 1797829087.386104,
+    "seen": 1798072327.978314,
+    "ast_hash": "012cece7a5c26c43c33b50bb1671f25b",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1797749392.1880445,
+    "seen": 1797819053.4473116,
+    "ast_hash": "e028808d2623f696d0b7bf69f7da0905",
+    "semantic_hash": ""
+  }
+}

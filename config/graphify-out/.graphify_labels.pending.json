@@ -1,3 +1,4 @@
 {
-  "9": "App\\Http\\Middleware\\EnforceAuthorizationCodePkce"
+  "9": "App\\Http\\Middleware\\EnforceAuthorizationCodePkce",
+  "10": "theme.php"
 }

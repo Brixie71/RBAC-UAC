@@ -1,0 +1,74 @@
+{
+  "app.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588248.4509003,
+    "ast_hash": "276578ad68424be59d0998379ae7d4cb",
+    "semantic_hash": "276578ad68424be59d0998379ae7d4cb"
+  },
+  "auth.php": {
+    "mtime": 1797639770.541038,
+    "seen": 1797641814.3305235,
+    "ast_hash": "5148e3227578723bddb8aecb45dea6a8",
+    "semantic_hash": ""
+  },
+  "cache.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588248.4509003,
+    "ast_hash": "c4c6c3d814db6eabf0e3f2a2985d7eab",
+    "semantic_hash": "c4c6c3d814db6eabf0e3f2a2985d7eab"
+  },
+  "database.php": {
+    "mtime": 1797426762.1502597,
+    "seen": 1797588248.4509003,
+    "ast_hash": "59c774dcbd8cbd06f3c971724300ec5d",
+    "semantic_hash": "59c774dcbd8cbd06f3c971724300ec5d"
+  },
+  "filesystems.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588248.4509003,
+    "ast_hash": "bde1aa1027f0448f17348dbd93f3d7ea",
+    "semantic_hash": "bde1aa1027f0448f17348dbd93f3d7ea"
+  },
+  "logging.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588248.4509003,
+    "ast_hash": "d8255a5c07d3da72c7c9363f0c44bddd",
+    "semantic_hash": "d8255a5c07d3da72c7c9363f0c44bddd"
+  },
+  "mail.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588248.4509003,
+    "ast_hash": "18601a927b48d38337ba2077426a7d60",
+    "semantic_hash": "18601a927b48d38337ba2077426a7d60"
+  },
+  "queue.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588248.4509003,
+    "ast_hash": "f98ce92e7bf51db1fabaf8a30e12fc5a",
+    "semantic_hash": "f98ce92e7bf51db1fabaf8a30e12fc5a"
+  },
+  "services.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588248.4509003,
+    "ast_hash": "534a1b7af7009c373ea4ebfa18823d57",
+    "semantic_hash": "534a1b7af7009c373ea4ebfa18823d57"
+  },
+  "session.php": {
+    "mtime": 1773754980.0,
+    "seen": 1797588248.4509003,
+    "ast_hash": "5ea7169252ec3cc7fad471f5cd0d7678",
+    "semantic_hash": "5ea7169252ec3cc7fad471f5cd0d7678"
+  },
+  "uac.php": {
+    "mtime": 1797639770.541038,
+    "seen": 1797641814.3305235,
+    "ast_hash": "26e238c41c617246ecb34c87e6571d56",
+    "semantic_hash": ""
+  },
+  "passport.php": {
+    "mtime": 1797641752.8844025,
+    "seen": 1797641814.3305235,
+    "ast_hash": "efda19d79eba3a8bdff06a46bd66203c",
+    "semantic_hash": ""
+  }
+}

@@ -1,5 +1,8 @@
 {
-  "39": "partials.theme-bootstrap",
+  "9": "login.blade.php",
+  "12": "roles/create.blade.php",
+  "17": "index.php",
+  "39": "layout-guest.blade.php",
   "40": "layouts.app",
   "41": "email-verification.blade.php",
   "42": "password-reset.blade.php",
@@ -20,5 +23,14 @@
   "57": "forced.blade.php",
   "58": "verification/verify.blade.php",
   "59": "change-confirm.blade.php",
-  "60": "change-success.blade.php"
+  "60": "change-success.blade.php",
+  "61": "toast.js",
+  "62": "profile/index.blade.php",
+  "63": "flash-toasts.blade.php",
+  "64": "idle.js",
+  "65": "menu-order.js",
+  "66": "table-preferences.blade.php",
+  "67": "maintenance.blade.php",
+  "68": "site-announcements.blade.php",
+  "69": "theme-html-attributes.blade.php"
 }

@@ -1,17 +1,17 @@
-# Graph Report - routes  (2026-12-19)
+# Graph Report - routes  (2026-12-24)
 
 ## Corpus Check
-- 3 files · ~471 words
+- 3 files · ~518 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1 file(s) not represented in the graph (top: (none) 1)
 
 ## Summary
-- 37 nodes · 35 edges · 3 communities (0 shown, 3 thin omitted)
+- 42 nodes · 40 edges · 3 communities (0 shown, 3 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `35754e3a`
+- Built from commit: `20c7dcaa`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -32,4 +32,4 @@
 _Questions this graph is uniquely positioned to answer:_
 
 - **Should `web.php` be split into smaller, more focused modules?**
-  _Cohesion score 0.07407407407407407 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0625 - nodes in this community are weakly interconnected._

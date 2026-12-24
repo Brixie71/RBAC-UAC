@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Services\Authorization\OAuthScopes;
 use App\Services\Authorization\ScopeRepository;
+use App\View\Composers\AppSettingsComposer;
 use App\View\Composers\LayoutComposer;
 use DateInterval;
 use Illuminate\Support\Facades\View;
@@ -35,7 +36,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('layouts.app', LayoutComposer::class);
+        View::composer(['layouts.app', 'auth.login', 'components.layout-guest'], LayoutComposer::class);
+        View::composer('*', AppSettingsComposer::class);
 
         Passport::tokensCan(OAuthScopes::definitions());
 

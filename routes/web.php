@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\AnnouncementDismissalController;
+use App\Http\Controllers\AppearanceSettingsController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\EmailChangeVerificationController;
 use App\Http\Controllers\Auth\EmailVerificationController;
@@ -15,8 +17,10 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationDeliveryHistoryController;
 use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\NotificationSettingsController;
+use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleAccessController;
+use App\Http\Controllers\SessionHeartbeatController;
 use App\Http\Controllers\UserAccessController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserEmailChangeController;
@@ -94,6 +98,15 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/profile/email/cancel', [ProfileController::class, 'cancelEmailChange'])
         ->middleware('throttle:10,1')
         ->name('profile.email.cancel');
+
+    // Personal appearance preferences and session keepalive.
+    Route::middleware('throttle:120,1')->prefix('settings')->name('settings.')->group(function (): void {
+        Route::get('/preferences', [PreferencesController::class, 'show'])->name('preferences.show');
+        Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
+    });
+    Route::post('/session/heartbeat', SessionHeartbeatController::class)->name('session.heartbeat');
+    Route::post('/announcements/{announcement}/dismiss', AnnouncementDismissalController::class)
+        ->name('announcements.dismiss');
 });
 
 Route::middleware(['auth', 'permission'])->group(function (): void {
@@ -120,7 +133,9 @@ Route::middleware(['auth', 'permission'])->group(function (): void {
     Route::post('/access/users/{user}/apply-role', [UserAccessController::class, 'applyRole'])->name('apply.UserAccess.php');
 
     Route::get('/access/roles', [RoleAccessController::class, 'index'])->name('list.RoleAccess.php');
-    Route::post('/access/roles', [RoleAccessController::class, 'store'])->name('add.RoleAccess.php');
+    Route::get('/access/roles/create', [RoleAccessController::class, 'create'])->name('add.RoleAccess.php');
+    Route::post('/access/roles/create', [RoleAccessController::class, 'store'])->name('create.RoleAccess.php');
+    Route::post('/access/roles', [RoleAccessController::class, 'store'])->name('store.RoleAccess.php');
     Route::get('/access/roles/{role}', [RoleAccessController::class, 'edit'])->name('edit.RoleAccess.php');
     Route::put('/access/roles/{role}', [RoleAccessController::class, 'update'])->name('update.RoleAccess.php');
     Route::delete('/access/roles/{role}', [RoleAccessController::class, 'destroy'])->name('delete.RoleAccess.php');
@@ -137,4 +152,9 @@ Route::middleware(['auth', 'permission'])->group(function (): void {
         ->name('list.EmailVerification.php');
     Route::match(['put', 'patch'], '/settings/email-verification', [EmailVerificationSettingsController::class, 'update'])
         ->name('update.EmailVerification.php');
+
+    Route::get('/settings/appearance', [AppearanceSettingsController::class, 'index'])
+        ->name('list.AppearanceSettings.php');
+    Route::match(['put', 'patch'], '/settings/appearance', [AppearanceSettingsController::class, 'update'])
+        ->name('update.AppearanceSettings.php');
 });

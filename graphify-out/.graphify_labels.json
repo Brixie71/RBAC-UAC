@@ -1,8 +1,6 @@
 {
   "0": "package.json",
   "1": "composer.json",
-  "2": "ci.yml",
-  "3": "with",
   "4": "scripts",
   "5": "config",
   "6": "require-dev",

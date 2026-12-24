@@ -36,16 +36,6 @@
             </div>
 
             <div class="px-5 py-5">
-                @if ($errors->any())
-                    <div role="alert" class="mb-4 rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
-                        <ul class="list-inside list-disc space-y-1">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
                 <form method="POST" action="{{ route('create.Notifications.php') }}" class="space-y-4">
                     @csrf
 
@@ -164,6 +154,55 @@
                         @error('recipient_ids.*')
                             <p class="text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
                         @enderror
+                    </fieldset>
+
+                    <fieldset class="grid gap-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800 sm:grid-cols-3">
+                        <legend class="px-1 text-xs font-medium text-slate-500 dark:text-slate-400">In-app banner</legend>
+
+                        <div>
+                            <label for="announcement-style" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Style</label>
+                            <select
+                                id="announcement-style"
+                                name="style"
+                                class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                            >
+                                @foreach (['info' => 'Info', 'success' => 'Success', 'warning' => 'Warning', 'critical' => 'Critical'] as $styleValue => $styleLabel)
+                                    <option value="{{ $styleValue }}" @selected(old('style', 'info') === $styleValue)>{{ $styleLabel }}</option>
+                                @endforeach
+                            </select>
+                            @error('style')
+                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="announcement-position" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Position</label>
+                            <select
+                                id="announcement-position"
+                                name="position"
+                                class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                            >
+                                <option value="top" @selected(old('position', 'top') === 'top')>Top of page</option>
+                                <option value="inline" @selected(old('position', 'top') === 'inline')>Inline content</option>
+                            </select>
+                            @error('position')
+                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="flex items-end">
+                            <label class="inline-flex cursor-pointer items-center gap-2 pb-2 text-sm text-slate-700 dark:text-slate-300">
+                                <input type="hidden" name="dismissible" value="0">
+                                <input
+                                    type="checkbox"
+                                    name="dismissible"
+                                    value="1"
+                                    @checked(old('dismissible', '1') === '1')
+                                    class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950"
+                                >
+                                Dismissible
+                            </label>
+                        </div>
                     </fieldset>
 
                     <div class="flex justify-end">

@@ -84,12 +84,6 @@
                         <a href="{{ route('edit.users', $user) }}" class="text-xs font-medium text-indigo-700 underline-offset-2 hover:text-indigo-900 hover:underline dark:text-indigo-300 dark:hover:text-indigo-200">Edit account details</a>
                     </div>
 
-                    @if ($errors->any())
-                        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300" role="alert">
-                            {{ $errors->first() }}
-                        </div>
-                    @endif
-
                     <div class="border-b border-slate-200 dark:border-slate-800">
                         <nav class="-mb-px flex gap-6" aria-label="Access configuration tabs">
                             <button

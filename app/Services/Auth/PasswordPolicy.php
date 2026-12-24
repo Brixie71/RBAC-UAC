@@ -2,48 +2,56 @@
 
 namespace App\Services\Auth;
 
+use App\Services\Settings\OperationalSettings;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * The approved account password policy: minimum twelve characters with at
- * least one uppercase letter, one lowercase letter, one number, and one
- * symbol. Applied wherever a password is newly set — invitation acceptance,
- * direct account setup, administrative manual sets, and the forced
- * password-reset flow.
+ * Account password policy backed by operational settings.
+ *
+ * Defaults preserve the approved twelve-character rule with mixed case,
+ * number, and symbol requirements unless an administrator changes them.
  */
 class PasswordPolicy implements ValidationRule
 {
     /**
-     * Minimum accepted password length.
+     * Default minimum accepted password length.
      */
     public const MIN_LENGTH = 12;
+
+    public function __construct(
+        private ?OperationalSettings $settings = null,
+    ) {}
 
     /**
      * @param  Closure(string):PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
+        $settings = $this->settings ?? app(OperationalSettings::class);
         $password = is_string($value) ? $value : '';
         $missing = [];
+        $minLength = $settings->passwordMinLength();
 
-        if (mb_strlen($password) < self::MIN_LENGTH) {
-            $missing[] = 'be at least '.self::MIN_LENGTH.' characters';
+        if (mb_strlen($password) < $minLength) {
+            $missing[] = 'be at least '.$minLength.' characters';
         }
 
-        if (! preg_match('/[A-Z]/', $password)) {
-            $missing[] = 'include an uppercase letter';
+        if ($settings->passwordRequiresMixedCase()) {
+            if (! preg_match('/[A-Z]/', $password)) {
+                $missing[] = 'include an uppercase letter';
+            }
+
+            if (! preg_match('/[a-z]/', $password)) {
+                $missing[] = 'include a lowercase letter';
+            }
         }
 
-        if (! preg_match('/[a-z]/', $password)) {
-            $missing[] = 'include a lowercase letter';
-        }
-
-        if (! preg_match('/[0-9]/', $password)) {
+        if ($settings->passwordRequiresNumber() && ! preg_match('/[0-9]/', $password)) {
             $missing[] = 'include a number';
         }
 
-        if (! preg_match('/[^A-Za-z0-9]/', $password)) {
+        if ($settings->passwordRequiresSymbol() && ! preg_match('/[^A-Za-z0-9]/', $password)) {
             $missing[] = 'include a symbol';
         }
 

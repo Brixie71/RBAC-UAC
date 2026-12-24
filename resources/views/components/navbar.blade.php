@@ -60,21 +60,35 @@
             </button>
 
             {{-- Application branding --}}
-            <div class="flex items-center gap-2.5">
-                <svg class="h-8 w-8 shrink-0" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                    <defs>
-                        <linearGradient id="uac-mark-navbar" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
-                            <stop stop-color="#6366F1" />
-                            <stop offset="1" stop-color="#4F46E5" />
-                        </linearGradient>
-                    </defs>
-                    <rect width="40" height="40" rx="10" fill="url(#uac-mark-navbar)" />
-                    <path d="M12 20.75L17.25 26L28 14.75" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+            @php
+                $brandLogoLight = $branding['logo_light_url'] ?? null;
+                $brandLogoDark = $branding['logo_dark_url'] ?? null;
+                $brandName = $appBrandName ?? config('app.name', 'UAC');
+            @endphp
+            <a href="{{ route('view.Home.php') }}" class="flex items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                @if ($brandLogoLight || $brandLogoDark)
+                    @if ($brandLogoLight)
+                        <img src="{{ $brandLogoLight }}" alt="" class="h-8 w-auto dark:hidden">
+                    @endif
+                    @if ($brandLogoDark)
+                        <img src="{{ $brandLogoDark }}" alt="" class="hidden h-8 w-auto dark:block">
+                    @endif
+                @else
+                    <svg class="h-8 w-8 shrink-0" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="uac-mark-navbar" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#6366F1" />
+                                <stop offset="1" stop-color="#4F46E5" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="40" height="40" rx="10" fill="url(#uac-mark-navbar)" />
+                        <path d="M12 20.75L17.25 26L28 14.75" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                @endif
                 <p class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                    {{ config('app.name', 'UAC') }}
+                    {{ $brandName }}
                 </p>
-            </div>
+            </a>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3">
@@ -133,7 +147,7 @@
 
                         <div data-notification-scroll class="max-h-[26rem] overflow-y-auto">
                             @if ($unreadItems->isNotEmpty())
-                                <p class="bg-slate-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">New</p>
+                                <p data-notification-unread-heading class="bg-slate-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">New</p>
                                 <ul data-notification-unread-list class="divide-y divide-slate-100 dark:divide-slate-800">
                                     @foreach ($unreadItems as $notification)
                                         @include('components.notification-item', ['notification' => $notification, 'unread' => true])
@@ -142,8 +156,8 @@
                             @endif
 
                             @if ($readItems->isNotEmpty())
-                                <p class="border-t border-slate-100 bg-slate-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">Earlier</p>
-                                <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+                                <p data-notification-read-heading class="border-t border-slate-100 bg-slate-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">Earlier</p>
+                                <ul data-notification-read-list class="divide-y divide-slate-100 dark:divide-slate-800">
                                     @foreach ($readItems as $notification)
                                         @include('components.notification-item', ['notification' => $notification, 'unread' => false])
                                     @endforeach

@@ -100,6 +100,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasOne<UserPreference, $this>
+     */
+    public function preference(): HasOne
+    {
+        return $this->hasOne(UserPreference::class, 'user_id');
+    }
+
+    /**
      * @return HasMany<UserInvitation, $this>
      */
     public function invitations(): HasMany

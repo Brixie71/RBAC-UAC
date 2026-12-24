@@ -1,9 +1,9 @@
 {
   "Http/Controllers/AnnouncementController.php": {
-    "mtime": 1797523253.2628922,
-    "seen": 1797587677.34755,
-    "ast_hash": "376ede94e737aefcd19331ad68c49f19",
-    "semantic_hash": "376ede94e737aefcd19331ad68c49f19"
+    "mtime": 1797818428.837413,
+    "seen": 1797819031.733354,
+    "ast_hash": "fd386c3f20c5467e62e0f73729b3cd81",
+    "semantic_hash": ""
   },
   "Http/Controllers/AuditLogController.php": {
     "mtime": 1797527339.5745354,
@@ -36,22 +36,22 @@
     "semantic_hash": "25a307335c0719bc9a91b3f7babd186d"
   },
   "Http/Controllers/HomeController.php": {
-    "mtime": 1797419190.1900792,
-    "seen": 1797587677.34755,
-    "ast_hash": "877e9a2af2ced6d62ce9700eb1076795",
-    "semantic_hash": "877e9a2af2ced6d62ce9700eb1076795"
+    "mtime": 1798076037.1289525,
+    "seen": 1798076119.5117986,
+    "ast_hash": "bf21941d06dbc102801f3c6db0eee033",
+    "semantic_hash": ""
   },
   "Http/Controllers/NotificationDeliveryHistoryController.php": {
-    "mtime": 1797577219.9361455,
-    "seen": 1797587677.34755,
-    "ast_hash": "5a4ebc3b67081ba2811d36900f094e4e",
-    "semantic_hash": "5a4ebc3b67081ba2811d36900f094e4e"
+    "mtime": 1798097018.5789633,
+    "seen": 1798097254.1801682,
+    "ast_hash": "7961a73d19eca105b4e4a1f8c5a8c80e",
+    "semantic_hash": ""
   },
   "Http/Controllers/NotificationInboxController.php": {
-    "mtime": 1797577146.7142973,
-    "seen": 1797587677.34755,
-    "ast_hash": "af3872fbf6a8d09e46394eca6059a2d0",
-    "semantic_hash": "af3872fbf6a8d09e46394eca6059a2d0"
+    "mtime": 1798096986.8783598,
+    "seen": 1798097254.1801682,
+    "ast_hash": "f09a1a51a461d0068c670d171a70a11f",
+    "semantic_hash": ""
   },
   "Http/Controllers/NotificationSettingsController.php": {
     "mtime": 1797524795.4251337,
@@ -60,10 +60,10 @@
     "semantic_hash": "31a7180d35815e6216b54e580d96a480"
   },
   "Http/Controllers/RoleAccessController.php": {
-    "mtime": 1797419190.1900792,
-    "seen": 1797587677.34755,
-    "ast_hash": "ad2dc47c47bdc3c1fb9af5350aa9667f",
-    "semantic_hash": "ad2dc47c47bdc3c1fb9af5350aa9667f"
+    "mtime": 1798096976.3010068,
+    "seen": 1798097254.1801682,
+    "ast_hash": "fc8aa0cede1c6604f65ba726b547f2ac",
+    "semantic_hash": ""
   },
   "Http/Controllers/UserAccessController.php": {
     "mtime": 1797426108.547277,
@@ -72,9 +72,9 @@
     "semantic_hash": "b3e9d879b73c2fbb0cdfa54ac866e826"
   },
   "Http/Controllers/UserController.php": {
-    "mtime": 1797646581.516338,
-    "seen": 1797646709.6990917,
-    "ast_hash": "fe7a4f409ed27a9f9f6774a1be5711e0",
+    "mtime": 1797818394.6513844,
+    "seen": 1797819031.733354,
+    "ast_hash": "0049ef5a1b417e74bcf80c8e0b5d9eda",
     "semantic_hash": ""
   },
   "Http/Middleware/EnsureSessionNotRevoked.php": {
@@ -132,9 +132,9 @@
     "semantic_hash": "e8df5b4aba6ea523fffaa0ebdf6bbad5"
   },
   "Models/User.php": {
-    "mtime": 1797646508.5158415,
-    "seen": 1797646709.6990917,
-    "ast_hash": "e4e916af2697eeacb10a2a488068177a",
+    "mtime": 1797817529.690801,
+    "seen": 1797819031.733354,
+    "ast_hash": "589778d4814dc6180b45b9b4b12c5aab",
     "semantic_hash": ""
   },
   "Models/UserLevel.php": {
@@ -174,10 +174,10 @@
     "semantic_hash": "dbfd3b1d4d1c9e1b6439bb76dfaf511f"
   },
   "Models/UserRole.php": {
-    "mtime": 1797418910.992852,
-    "seen": 1797587677.34755,
-    "ast_hash": "99217ce05fe45752d9917a72a2fdf2b0",
-    "semantic_hash": "99217ce05fe45752d9917a72a2fdf2b0"
+    "mtime": 1797817529.732839,
+    "seen": 1797819031.733354,
+    "ast_hash": "49d9fe42562c0015e1b50eb46d014417",
+    "semantic_hash": ""
   },
   "Models/UserRoleAssignment.php": {
     "mtime": 1797418910.992852,
@@ -192,9 +192,9 @@
     "semantic_hash": "acfa87efc9aabad86f3b15fcc4b53114"
   },
   "Providers/AppServiceProvider.php": {
-    "mtime": 1797641764.3866081,
-    "seen": 1797641813.0639317,
-    "ast_hash": "469d4976f862c503bded89b5466f55bf",
+    "mtime": 1797818753.9293795,
+    "seen": 1797819031.733354,
+    "ast_hash": "36f19454d0ce1d743ed108123398e743",
     "semantic_hash": ""
   },
   "Services/Auth/PendingTwoFactorLogin.php": {
@@ -300,9 +300,9 @@
     "semantic_hash": "abe69ba429dc91c882a9a411f5700ba3"
   },
   "View/Composers/LayoutComposer.php": {
-    "mtime": 1797640866.7413602,
-    "seen": 1797640902.8940496,
-    "ast_hash": "34e2654d37785a199530ef4b419250c0",
+    "mtime": 1797818013.165079,
+    "seen": 1797819031.733354,
+    "ast_hash": "eee6e6d18d962e8759c9714bac1f2a03",
     "semantic_hash": ""
   },
   "Actions/AcceptInvitationAction.php": {
@@ -564,9 +564,9 @@
     "semantic_hash": ""
   },
   "Services/Auth/PasswordPolicy.php": {
-    "mtime": 1797640027.8566997,
-    "seen": 1797640902.8940496,
-    "ast_hash": "2e54d7cea10c6fbf58dbf44b18fb776b",
+    "mtime": 1797818430.0179749,
+    "seen": 1797819031.733354,
+    "ast_hash": "154ccec95b05bc2c7d169d69bfbc2490",
     "semantic_hash": ""
   },
   "Services/Auth/PasswordResetException.php": {
@@ -711,6 +711,126 @@
     "mtime": 1797646532.0416937,
     "seen": 1797646709.6990917,
     "ast_hash": "014b76aab9e24829ca22a6cbca845705",
+    "semantic_hash": ""
+  },
+  "Http/Controllers/AnnouncementDismissalController.php": {
+    "mtime": 1797818428.8746688,
+    "seen": 1797819031.733354,
+    "ast_hash": "6fcf5c12a490cdb71afc41ed3c2c6bff",
+    "semantic_hash": ""
+  },
+  "Http/Controllers/AppearanceSettingsController.php": {
+    "mtime": 1798076630.3440337,
+    "seen": 1798076889.0700178,
+    "ast_hash": "6794df0bd44fe6a54c1151f1e6b782d1",
+    "semantic_hash": ""
+  },
+  "Http/Controllers/PreferencesController.php": {
+    "mtime": 1797817844.5936687,
+    "seen": 1797819031.733354,
+    "ast_hash": "78e2dfbc9ce7919cad99495ea3f3725d",
+    "semantic_hash": ""
+  },
+  "Http/Controllers/SessionHeartbeatController.php": {
+    "mtime": 1797817844.5936687,
+    "seen": 1797819031.733354,
+    "ast_hash": "71a6ff9cf13f8119f387345badfd1e31",
+    "semantic_hash": ""
+  },
+  "Http/Middleware/ApplyRuntimeSettings.php": {
+    "mtime": 1797818429.658184,
+    "seen": 1797819031.733354,
+    "ast_hash": "6cafbc9a11a3ffd7215cf221668ae7af",
+    "semantic_hash": ""
+  },
+  "Http/Middleware/ApplyThemeContext.php": {
+    "mtime": 1797817838.177604,
+    "seen": 1797819031.733354,
+    "ast_hash": "bcce6c773749ffd943afe866a9003457",
+    "semantic_hash": ""
+  },
+  "Http/Middleware/EnsureNotInMaintenance.php": {
+    "mtime": 1797817838.2006042,
+    "seen": 1797819031.733354,
+    "ast_hash": "1caa5266a5f2490496f211b2b9d1fde3",
+    "semantic_hash": ""
+  },
+  "Models/Announcement.php": {
+    "mtime": 1797817529.6578057,
+    "seen": 1797819031.733354,
+    "ast_hash": "092c6701d94a3afec0f67a4b2211d5aa",
+    "semantic_hash": ""
+  },
+  "Models/AppSetting.php": {
+    "mtime": 1797817529.6517606,
+    "seen": 1797819031.733354,
+    "ast_hash": "99f3217413b26165edf1fcb14143dd9e",
+    "semantic_hash": ""
+  },
+  "Models/RoleThemePolicy.php": {
+    "mtime": 1797817529.6578057,
+    "seen": 1797819031.733354,
+    "ast_hash": "3df2297f9e39e21ecb849929bfb9c0c3",
+    "semantic_hash": ""
+  },
+  "Models/UserPreference.php": {
+    "mtime": 1797817529.6468935,
+    "seen": 1797819031.733354,
+    "ast_hash": "5619810279889112d4158854be504db7",
+    "semantic_hash": ""
+  },
+  "Services/Settings/AppSettings.php": {
+    "mtime": 1797817580.7332761,
+    "seen": 1797819031.733354,
+    "ast_hash": "6109e914f3171f128022cd7917cc5a0f",
+    "semantic_hash": ""
+  },
+  "Services/Settings/OperationalSettings.php": {
+    "mtime": 1797817977.5074549,
+    "seen": 1797819031.733354,
+    "ast_hash": "8e63c301ba580444b66602db7d1e47d6",
+    "semantic_hash": ""
+  },
+  "Services/Settings/PreferenceRules.php": {
+    "mtime": 1797818430.3041508,
+    "seen": 1797819031.733354,
+    "ast_hash": "904550889a8573717e2b3c83b6586125",
+    "semantic_hash": ""
+  },
+  "Services/Settings/PreferenceService.php": {
+    "mtime": 1797818394.5453844,
+    "seen": 1797819031.733354,
+    "ast_hash": "ff65bda39c7587cb5e66f07b31a0764c",
+    "semantic_hash": ""
+  },
+  "Services/Theme/BrandingService.php": {
+    "mtime": 1797823780.1631339,
+    "seen": 1797823833.259711,
+    "ast_hash": "e017a65d08c829c95bbf07ff0260648a",
+    "semantic_hash": ""
+  },
+  "Services/Theme/ColorService.php": {
+    "mtime": 1797817728.390808,
+    "seen": 1797819031.733354,
+    "ast_hash": "4b4897239058827094abcd922fe18635",
+    "semantic_hash": ""
+  },
+  "Services/Theme/LayoutService.php": {
+    "mtime": 1798076810.6090882,
+    "seen": 1798076889.0700178,
+    "ast_hash": "aa49e26dd0d06fc9636d53b78eddeb49",
+    "semantic_hash": ""
+  },
+  "Services/Theme/ThemePolicyService.php": {
+    "mtime": 1797818428.7513213,
+    "seen": 1797819031.733354,
+    "ast_hash": "2968f3c8225ebc85042fe266ee5b2e91",
+    "semantic_hash": ""
+  },
+  "View/Composers/AppSettingsComposer.php": {
+    "mtime": 1797818430.394901,
+    "seen": 1797819031.733354,
+    "ast_hash": "bf2f7b299b75bdbaf098fea9b81a0ee1",
     "semantic_hash": ""
   }
 }

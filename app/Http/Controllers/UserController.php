@@ -16,6 +16,7 @@ use App\Services\Notifications\AccountSecurityNotificationService;
 use App\Services\Notifications\AdminAccountActivityNotificationService;
 use App\Services\Notifications\InvitationDeliveryService;
 use App\Services\Settings\EmailVerificationGate;
+use App\Services\Theme\LayoutService;
 use App\Services\Users\UserLifecycleAuthorizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -50,6 +51,7 @@ class UserController extends Controller
         private readonly UserLifecycleAuthorizer $authorizer,
         private readonly AuditLogger $auditLogger,
         private readonly AdminAccountActivityNotificationService $activityNotifications,
+        private readonly LayoutService $layout,
     ) {}
 
     public function index(Request $request): View
@@ -67,10 +69,14 @@ class UserController extends Controller
             ? $requestedDirection
             : null;
 
-        $requestedPerPage = (int) $request->query('per_page', self::PER_PAGE_OPTIONS[0]);
-        $perPage = in_array($requestedPerPage, self::PER_PAGE_OPTIONS, true)
-            ? $requestedPerPage
-            : self::PER_PAGE_OPTIONS[0];
+        $requestedPerPage = $request->query('per_page');
+        $fallbackPerPage = $this->layout->tablePerPage($request->user());
+        $candidatePerPage = $requestedPerPage !== null
+            ? (int) $requestedPerPage
+            : $fallbackPerPage;
+        $perPage = in_array($candidatePerPage, self::PER_PAGE_OPTIONS, true)
+            ? $candidatePerPage
+            : $fallbackPerPage;
 
         $levelOptions = UserLevel::query()
             ->orderBy('level_name')

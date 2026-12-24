@@ -22,8 +22,8 @@
 | classes through var(--color-indigo-*). A theme therefore only remaps that
 | ramp on <html data-accent="…">. "default" is the untouched indigo palette.
 |
-| Red, amber and emerald stay reserved for result/status semantics and are
-| never offered as accents.
+| Red and amber stay reserved for result/status semantics and are never
+| offered as accents.
 */
 
 html[data-accent='violet'] {
@@ -80,6 +80,40 @@ html[data-accent='slate'] {
     --color-indigo-800: #1e293b;
     --color-indigo-900: #0f172a;
     --color-indigo-950: #020617;
+}
+
+html[data-accent='light-green'] {
+    --color-indigo-50: #f2fdf7;
+    --color-indigo-100: #e1fbeb;
+    --color-indigo-200: #cbf8dd;
+    --color-indigo-300: #b2f5cb;
+    --color-indigo-400: #97f0ba;
+    --color-indigo-500: #7beaa9;
+    --color-indigo-600: #61e294;
+    --color-indigo-700: #3ec577;
+    --color-indigo-800: #2fa260;
+    --color-indigo-900: #237a49;
+    --color-indigo-950: #123d25;
+}
+
+/*
+| Dark mode surfaces use neutral dark grays instead of slate's blue tint.
+| Remapping the slate ramp on <html class="dark"> covers every existing
+| dark:* utility without changing light-mode colors or accent palettes.
+*/
+
+html.dark {
+    --color-slate-50: #fafafa;
+    --color-slate-100: #f5f5f5;
+    --color-slate-200: #e5e5e5;
+    --color-slate-300: #d4d4d4;
+    --color-slate-400: #a3a3a3;
+    --color-slate-500: #737373;
+    --color-slate-600: #525252;
+    --color-slate-700: #404040;
+    --color-slate-800: #262626;
+    --color-slate-900: #171717;
+    --color-slate-950: #0a0a0a;
 }
 
 /*
@@ -172,8 +206,8 @@ html.dark input:-webkit-autofill,
 html.dark input:-webkit-autofill:hover,
 html.dark input:-webkit-autofill:focus,
 html.dark input:-webkit-autofill:active {
-    -webkit-text-fill-color: rgb(241 245 249);
-    caret-color: rgb(241 245 249);
+    -webkit-text-fill-color: rgb(245 245 245);
+    caret-color: rgb(245 245 245);
 }
 
 /*
@@ -195,13 +229,13 @@ html.dark input:-webkit-autofill:active {
 }
 
 html.dark {
-    --tc-border: rgb(51 65 85);
-    --tc-surface: rgb(2 6 23);
-    --tc-surface-elevated: rgb(15 23 42);
-    --tc-line: rgb(30 41 59);
-    --tc-line-strong: rgb(51 65 85);
-    --tc-text: rgb(241 245 249);
-    --tc-muted: rgb(148 163 184);
+    --tc-border: rgb(64 64 64);
+    --tc-surface: rgb(10 10 10);
+    --tc-surface-elevated: rgb(23 23 23);
+    --tc-line: rgb(38 38 38);
+    --tc-line-strong: rgb(64 64 64);
+    --tc-text: rgb(245 245 245);
+    --tc-muted: rgb(163 163 163);
 }
 
 /* Fixed overlay — does not block the page by default. */
@@ -683,6 +717,35 @@ html.dark .theme-toggle-moon {
 
 /*
 |--------------------------------------------------------------------------
+| Flash toasts (SweetAlert2)
+|--------------------------------------------------------------------------
+| Flash messages and validation errors are rendered by resources/js/flash.js
+| as SweetAlert2 toasts anchored to the top-right corner below the sticky
+| navbar. SweetAlert2 injects its stylesheet at runtime, after this bundle, so
+| the selectors below step on its toast rules by specificity.
+*/
+
+body.swal2-toast-shown .swal2-container.uac-toast-container {
+    width: min(calc(100vw - 1.5rem), var(--uac-toast-width, 360px));
+}
+
+body.swal2-toast-shown .swal2-container.uac-toast-container.swal2-top-end {
+    top: var(--uac-toast-offset, 5rem);
+}
+
+.uac-toast-container .swal2-popup.swal2-toast {
+    width: 100%;
+    border: 1px solid rgb(226 232 240 / 0.8);
+    border-radius: 0.75rem;
+    box-shadow: 0 18px 40px -18px rgb(15 23 42 / 0.45);
+}
+
+html.dark .uac-toast-container .swal2-popup.swal2-toast {
+    border-color: rgb(64 64 64 / 0.8);
+}
+
+/*
+|--------------------------------------------------------------------------
 | flatpickr (date pickers)
 |--------------------------------------------------------------------------
 | The library's stylesheet comes from the CDN in <x-flatpickr /> and loads
@@ -781,4 +844,223 @@ html.dark .flatpickr-calendar .flatpickr-day.selected:focus {
     background: var(--color-indigo-600);
     border-color: var(--color-indigo-600);
     color: #fff;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Density, font family, reduced motion and high contrast
+|--------------------------------------------------------------------------
+| Driven by data-* attributes rendered on <html> from the user's effective
+| preferences (server-side) and updated live by the theme card.
+*/
+
+html[data-font='serif'] body {
+    font-family: Georgia, Cambria, 'Times New Roman', Times, serif;
+}
+
+html[data-font='mono'] body {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+}
+
+html[data-font='rounded'] body {
+    font-family: ui-rounded, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+html[data-density='compact'] table th,
+html[data-density='compact'] table td {
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+}
+
+html[data-density='comfortable'] table th,
+html[data-density='comfortable'] table td {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+html[data-density='spacious'] table th,
+html[data-density='spacious'] table td {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+html[data-reduce-motion='true'] *,
+html[data-reduce-motion='true'] *::before,
+html[data-reduce-motion='true'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+}
+
+html[data-high-contrast='true'] {
+    --color-slate-400: var(--color-slate-600);
+    --color-slate-500: var(--color-slate-700);
+}
+
+html.dark[data-high-contrast='true'] {
+    --color-slate-400: var(--color-slate-200);
+    --color-slate-500: var(--color-slate-300);
+}
+
+html[data-high-contrast='true'] .border-slate-200,
+html[data-high-contrast='true'] .border-slate-300 {
+    border-color: var(--color-slate-500);
+}
+
+html[data-high-contrast='true'] :focus-visible {
+    outline: 2px solid var(--color-indigo-600);
+    outline-offset: 2px;
+}
+
+html[data-high-contrast='true'] a:not([class]),
+html[data-high-contrast='true'] a[u] {
+    text-decoration: underline;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Login screen logo sizes
+|--------------------------------------------------------------------------
+| Fixed presets selected from Settings > Appearance & Settings > Branding.
+| Height grows by breakpoint so the logo stays proportional on phones,
+| tablets (>=640px), and desktops (>=1024px). Defaults match "medium".
+*/
+
+.login-logo {
+    height: 4rem;
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+    object-fit: contain;
+}
+
+.login-logo[data-logo-size='small'] { height: 2.5rem; }
+.login-logo[data-logo-size='medium'] { height: 4rem; }
+.login-logo[data-logo-size='large'] { height: 5rem; }
+.login-logo[data-logo-size='xl'] { height: 6rem; }
+
+@media (min-width: 640px) {
+    .login-logo[data-logo-size='small'] { height: 3rem; }
+    .login-logo[data-logo-size='medium'] { height: 5rem; }
+    .login-logo[data-logo-size='large'] { height: 7rem; }
+    .login-logo[data-logo-size='xl'] { height: 9rem; }
+}
+
+@media (min-width: 1024px) {
+    .login-logo[data-logo-size='small'] { height: 3.5rem; }
+    .login-logo[data-logo-size='medium'] { height: 6rem; }
+    .login-logo[data-logo-size='large'] { height: 8rem; }
+    .login-logo[data-logo-size='xl'] { height: 11rem; }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Sortable menu rows (Appearance & Settings > Layout)
+|--------------------------------------------------------------------------
+| Rows are dragged by their handle; resources/js/menu-order.js toggles
+| data-dragging on the row while it is being moved.
+*/
+
+[data-sortable-item][data-dragging] {
+    opacity: 0.45;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Collapsible sidebar labels (Appearance & Settings > Layout)
+|--------------------------------------------------------------------------
+| When enabled, desktop shows an icon-only rail (labels hidden). Hover or
+| keyboard focus widens the in-flow sticky sidebar to reveal labels and
+| compresses the main page; the mobile drawer stays full width.
+*/
+
+.sidebar-collapse-icon {
+    display: none;
+}
+
+@media (min-width: 1024px) {
+    #app-sidebar[data-sidebar-collapse-labels='true'] {
+        width: 4.125rem;
+        transition: width 200ms ease, transform 200ms ease, visibility 200ms ease;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true']:hover,
+    #app-sidebar[data-sidebar-collapse-labels='true']:focus-within,
+    #app-sidebar[data-sidebar-collapse-labels='true'][data-sidebar-expanded='true'] {
+        width: 16rem;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true'] .sidebar-item {
+        justify-content: flex-start;
+        gap: 0;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true'] .sidebar-label {
+        width: 0;
+        max-width: 0;
+        overflow: hidden;
+        opacity: 0;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true'] .sidebar-settings-trigger {
+        justify-content: flex-start;
+        gap: 0;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true'] .sidebar-collapse-icon {
+        display: inline-flex;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true'] .sidebar-collapse-chevron {
+        display: none;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true']:hover .sidebar-item,
+    #app-sidebar[data-sidebar-collapse-labels='true']:focus-within .sidebar-item,
+    #app-sidebar[data-sidebar-collapse-labels='true'][data-sidebar-expanded='true'] .sidebar-item {
+        justify-content: flex-start;
+        gap: 0.625rem;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true']:hover .sidebar-label,
+    #app-sidebar[data-sidebar-collapse-labels='true']:focus-within .sidebar-label,
+    #app-sidebar[data-sidebar-collapse-labels='true'][data-sidebar-expanded='true'] .sidebar-label {
+        width: auto;
+        max-width: none;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true']:hover .sidebar-settings-trigger,
+    #app-sidebar[data-sidebar-collapse-labels='true']:focus-within .sidebar-settings-trigger,
+    #app-sidebar[data-sidebar-collapse-labels='true'][data-sidebar-expanded='true'] .sidebar-settings-trigger {
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true']:hover .sidebar-collapse-icon,
+    #app-sidebar[data-sidebar-collapse-labels='true']:focus-within .sidebar-collapse-icon,
+    #app-sidebar[data-sidebar-collapse-labels='true'][data-sidebar-expanded='true'] .sidebar-collapse-icon {
+        display: none;
+    }
+
+    #app-sidebar[data-sidebar-collapse-labels='true']:hover .sidebar-collapse-chevron,
+    #app-sidebar[data-sidebar-collapse-labels='true']:focus-within .sidebar-collapse-chevron,
+    #app-sidebar[data-sidebar-collapse-labels='true'][data-sidebar-expanded='true'] .sidebar-collapse-chevron {
+        display: block;
+    }
 }

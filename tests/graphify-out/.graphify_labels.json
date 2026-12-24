@@ -9,7 +9,6 @@
   "10": "PermissionResolverTest",
   "11": "AccessServiceTest",
   "12": "AuditLogControllerTest",
-  "13": "SecurityNotificationTest",
   "14": "NotificationModelsTest",
   "15": "PermissionMiddlewareTest",
   "16": "AuthenticationTest",

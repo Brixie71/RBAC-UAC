@@ -65,5 +65,6 @@
     </div>
 
     <x-theme-toggle />
+    @include('partials.flash-toasts')
 </body>
 </html>

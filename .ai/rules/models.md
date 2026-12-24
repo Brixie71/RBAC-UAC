@@ -25,6 +25,7 @@ The approved UAC domain includes these models:
 - `App\Models\User` (`users`, including approved account-lifecycle columns `account_status`, `password_reset_required`, nullable `name`, and nullable `added_by` self-FK)
 - Account lifecycle: `SystemSetting` (`system_settings`), `UserEmailAddress` (`user_email_addresses`), `UserInvitation` (`user_invitations`), `InvitationLinkRequest` (`invitation_link_requests`), `EmailVerificationRequest` (`email_verification_requests`), `EmailVerificationAttemptCounter` (`email_verification_attempt_counters`), `PasswordResetRequest` (`password_reset_requests`)
 - OAuth/service access: `ServiceClientPermission` (`service_client_permissions`, connection follows `config('passport.connection')`)
+- Appearance/settings: `UserPreference` (`user_preferences`), `AppSetting` (`app_settings`), `RoleThemePolicy` (`role_theme_policies`), `Announcement` (`announcements`, with `announcement_dismissals` pivot)
 
 Do not introduce additional authorization, notification, or account-lifecycle models, tables, relationships, or layers unless explicitly approved in a separate review. `systems.level_permissions` is a legacy column and is not read by application code.
 
@@ -36,6 +37,12 @@ Do not introduce additional authorization, notification, or account-lifecycle mo
 - `EmailVerificationRequest` hides `token_hash`; states `issued`/`consumed`/`expired`/`invalidated` and purposes `account_activation`/`email_change` are constants. `PasswordResetRequest` hides `token_hash` and uses the same state constants. `EmailVerificationAttemptCounter` tracks per-user/purpose failed attempts and `locked_until` (`isLocked()`).
 - `ServiceClientPermission` maps a Passport OAuth client UUID to an application permission string; `granted($oauthClientId, $permission)` checks assignment and `oauthClient()` belongs to `Laravel\Passport\Client`.
 - Raw invitation/verification/reset tokens, recovery codes, and passwords are never persisted in plaintext or logged; only HMAC-SHA256 hashes are stored in the `*_hash` columns, and those attributes are hidden from serialization.
+
+## Appearance, theme, and operations models
+- `UserPreference` stores one JSON `data` document per user (unique `user_id`, cascade delete); `defaults()` reads `config('theme.preferences.defaults')`. Allowed keys/shapes live in `PreferenceRules` and `config/theme.php`.
+- `AppSetting` stores `key` (unique), JSON `value`, and nullable `updated_by` user FK (`nullOnDelete`). Reads/writes go through `AppSettings` (cached under `uac.app_settings.all`, cleared on write, per-key `settings.changed` audit); only keys listed in `config('theme.settings')` are accepted.
+- `RoleThemePolicy` links one policy to a role preset via unique `role_id` FK to `user_roles.role_id` (`cascadeOnDelete`): nullable `allow_customization`, `forced_theme`, JSON `allowed_accents`, `font_size_min`/`font_size_max`, `default_theme`, JSON `menu_items`, and `dashboard_widgets`. `UserRole::themePolicy()` and `User::preference()` expose the relations.
+- `Announcement` stores `subject`, `body`, `style` (`info|success|warning|critical`), `position` (`top|inline`), boolean `dismissible`, and nullable `created_by` user FK; `dismissedBy()` is the `announcement_dismissals` (`announcement_id`, `user_id`, unique, `dismissed_at`) many-to-many with `User`.
 
 ## Notification models
 - `NotificationDelivery` is append-only: `booted()` throws `LogicException` on update or delete. It records delivered, failed, or suppressed outcomes with `failure_code`, sanitized `failure_message`, safe `user_message`, JSON `context`, and `delivered_at`; `effectiveStatus()` derives the latest retry outcome without mutating the original row. `user_id` nulls on user deletion.
@@ -52,7 +59,7 @@ Do not introduce additional authorization, notification, or account-lifecycle mo
 ## User model
 - `User` uses Laravel 13 attribute configuration (`#[Fillable(['name', 'email', 'password'])]`, `#[Hidden(['password', 'remember_token'])]`) plus `casts()`; it uses `HasApiTokens` (Passport), `HasFactory`, and `Notifiable`.
 - `users` carries the approved lifecycle columns: nullable `name`, `account_status` (default `invited`; existing rows backfilled to `active`), `password_reset_required` (boolean, default false), nullable `added_by` self-FK (`nullOnDelete`, backfilled from the latest invitation `created_by`), plus `email_verified_at`. Lifecycle columns are written through actions/services (`forceFill`/explicit writes), never from arbitrary request input. Do not add a `user_levels` CSV column, role column, 2FA columns, or other unapproved profile columns.
-- `User` relationships: `addedBy()`, `levelAssignments()`, `levels()`, `roleAssignment()`, `twoFactorAuthentication()`, `userNotifications()`, `notificationDeliveries()`, `notificationPreference()`, `invitations()`, `emailAddresses()`, `emailVerificationRequests()`, and `passwordResetRequests()`.
+- `User` relationships: `addedBy()`, `levelAssignments()`, `levels()`, `roleAssignment()`, `twoFactorAuthentication()`, `userNotifications()`, `notificationDeliveries()`, `notificationPreference()`, `invitations()`, `emailAddresses()`, `emailVerificationRequests()`, `passwordResetRequests()`, and `preference()`.
 - `UserTwoFactorAuthentication` sets `$table = 'user_two_factor_authentications'`, non-incrementing key `user_id`, hides `secret` and `recovery_codes`, casts `secret` as `encrypted`, `recovery_codes` as `encrypted:array`, `confirmed_at` as datetime, and belongs to `User`. Do not expose or log decrypted secrets or plaintext recovery codes.
 
 ## Mass assignment and relationship conventions

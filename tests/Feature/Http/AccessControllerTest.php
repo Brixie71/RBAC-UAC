@@ -95,6 +95,51 @@ class AccessControllerTest extends TestCase
         $this->assertTrue(UserLevelAssignment::query()->where('user_id', $target->id)->where('user_level_id', $level->user_level_id)->exists());
     }
 
+    public function test_role_access_index_searches_roles_and_renders_users_style_controls(): void
+    {
+        UserRole::factory()->create(['role_name' => 'Alpha Role', 'role_description' => 'Handles first steps']);
+        UserRole::factory()->create(['role_name' => 'Beta Role', 'role_description' => 'Handles second steps']);
+
+        $this->actingAs($this->admin)
+            ->get(route('list.RoleAccess.php'))
+            ->assertOk()
+            ->assertSee('Role directory')
+            ->assertSee('Add role')
+            ->assertSee('Rows per page')
+            ->assertSee('Alpha Role')
+            ->assertSee('Beta Role');
+
+        $this->actingAs($this->admin)
+            ->get(route('list.RoleAccess.php', ['search' => 'ALPHA']))
+            ->assertOk()
+            ->assertSee('Alpha Role')
+            ->assertDontSee('Beta Role');
+
+        $this->actingAs($this->admin)
+            ->get(route('list.RoleAccess.php', ['search' => 'second']))
+            ->assertOk()
+            ->assertSee('Beta Role')
+            ->assertDontSee('Alpha Role');
+    }
+
+    public function test_role_creation_has_its_own_page(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('add.RoleAccess.php'))
+            ->assertOk()
+            ->assertSee('Add role')
+            ->assertSee('action="'.route('create.RoleAccess.php').'"', false);
+
+        $this->actingAs($this->admin)
+            ->post(route('create.RoleAccess.php'), [
+                'role_name' => 'Page Created Role',
+                'role_description' => 'Created from its own page',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('user_roles', ['role_name' => 'Page Created Role']);
+    }
+
     public function test_role_access_can_create_update_assign_levels_and_delete_roles(): void
     {
         $this->actingAs($this->admin)
