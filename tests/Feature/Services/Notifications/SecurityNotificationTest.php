@@ -34,17 +34,16 @@ class SecurityNotificationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $delivery = $this->app->make(AccountSecurityNotificationService::class)
+        $this->app->make(AccountSecurityNotificationService::class)
             ->sendPasswordChanged($user);
 
-        $this->assertNotNull($delivery);
-        $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
-
-        Mail::assertSent(
+        Mail::assertQueued(
             PasswordChangedMailable::class,
             fn (PasswordChangedMailable $mail): bool => $mail->hasTo($user->email)
                 && $mail->accountEmail === $user->email,
         );
+
+        $this->assertSame(1, $this->workQueuedMailables(PasswordChangedMailable::class));
 
         $this->assertDatabaseHas('user_notifications', [
             'user_id' => $user->getKey(),
@@ -79,7 +78,7 @@ class SecurityNotificationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $delivery = $this->app->make(AccountSecurityNotificationService::class)
+        $this->app->make(AccountSecurityNotificationService::class)
             ->sendAccessChanged(
                 $user,
                 ['Default'],
@@ -87,7 +86,17 @@ class SecurityNotificationTest extends TestCase
                 'Operations',
             );
 
-        $this->assertNotNull($delivery);
+        Mail::assertQueued(
+            AccessChangedMailable::class,
+            fn (AccessChangedMailable $mail): bool => $mail->hasTo($user->email)
+                && $mail->previousLevelNames === ['Default']
+                && $mail->newLevelNames === ['Default', 'Editor']
+                && $mail->roleName === 'Operations',
+        );
+
+        $this->assertSame(1, $this->workQueuedMailables(AccessChangedMailable::class));
+
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
         $this->assertSame(
             [
@@ -96,14 +105,6 @@ class SecurityNotificationTest extends TestCase
                 'role_name' => 'Operations',
             ],
             $delivery->context,
-        );
-
-        Mail::assertSent(
-            AccessChangedMailable::class,
-            fn (AccessChangedMailable $mail): bool => $mail->hasTo($user->email)
-                && $mail->previousLevelNames === ['Default']
-                && $mail->newLevelNames === ['Default', 'Editor']
-                && $mail->roleName === 'Operations',
         );
 
         $this->assertDatabaseHas('user_notifications', [
@@ -124,7 +125,7 @@ class SecurityNotificationTest extends TestCase
 
         $this->app->make(AccountSecurityNotificationService::class)->sendPasswordChanged($user);
 
-        Mail::assertSent(
+        Mail::assertQueued(
             PasswordChangedMailable::class,
             fn (PasswordChangedMailable $mail): bool => $mail->hasTo($user->email),
         );
@@ -134,14 +135,16 @@ class SecurityNotificationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
-
-        $delivery = $this->app->make(AccountSecurityNotificationService::class)
+        $this->app->make(AccountSecurityNotificationService::class)
             ->sendPasswordChanged($user);
 
-        $this->assertNotNull($delivery);
+        Mail::assertQueued(PasswordChangedMailable::class);
+        $this->assertSame(1, $this->failQueuedMailables(
+            PasswordChangedMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        ));
+
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(NotificationDelivery::STATUS_FAILED, $delivery->status);
         $this->assertSame('delivery_failed', $delivery->failure_code);
         $this->assertDatabaseHas('user_notifications', [
@@ -165,10 +168,12 @@ class SecurityNotificationTest extends TestCase
             ->assertRedirect(route('edit.users', $target))
             ->assertSessionHas('status', 'User updated.');
 
-        Mail::assertSent(
+        Mail::assertQueued(
             PasswordChangedMailable::class,
             fn (PasswordChangedMailable $mail): bool => $mail->hasTo($target->email),
         );
+
+        $this->assertSame(1, $this->workQueuedMailables(PasswordChangedMailable::class));
 
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $target->getKey(),
@@ -185,11 +190,13 @@ class SecurityNotificationTest extends TestCase
         $this->app->make(AccessService::class)
             ->saveUserAccess($admin, $target, [UserLevel::DEFAULT_ID]);
 
-        Mail::assertSent(
+        Mail::assertQueued(
             AccessChangedMailable::class,
             fn (AccessChangedMailable $mail): bool => $mail->hasTo($target->email)
                 && $mail->newLevelNames === ['Default'],
         );
+
+        $this->assertSame(1, $this->workQueuedMailables(AccessChangedMailable::class));
 
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $target->getKey(),

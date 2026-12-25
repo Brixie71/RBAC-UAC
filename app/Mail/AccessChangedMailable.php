@@ -2,7 +2,9 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\RecordsNotificationDelivery;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
@@ -10,9 +12,9 @@ use Illuminate\Queue\SerializesModels;
  * Mandatory security notice sent when an administrator changes a user's
  * levels or role preset.
  */
-class AccessChangedMailable extends Mailable
+class AccessChangedMailable extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RecordsNotificationDelivery, SerializesModels;
 
     /**
      * @param  array<int, string>  $previousLevelNames

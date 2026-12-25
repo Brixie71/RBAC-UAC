@@ -10,14 +10,14 @@ use Throwable;
 
 /**
  * The optional-category sender: system announcements composed by an
- * administrator and delivered to the chosen UAC accounts.
+ * administrator and queued to the chosen UAC accounts.
  *
  * The sender is never a recipient of their own announcement. Instead, one
  * Delivered history row is recorded for the sender. The stored preference is
- * resolved immediately before each delivery. A recipient who disabled the
- * category is recorded as a suppressed delivery (never a failure) and receives
- * nothing. Delivery is synchronous and a mail failure is recorded per
- * recipient without interrupting the remaining audience.
+ * resolved immediately before each queued delivery. A recipient who disabled
+ * the category is recorded as a suppressed delivery (never a failure) and
+ * receives nothing. Mail is queued per recipient so fan-out returns promptly;
+ * each queued mailable records its delivered or failed outcome in the worker.
  */
 class SystemAnnouncementNotificationService
 {
@@ -35,7 +35,7 @@ class SystemAnnouncementNotificationService
 
     /**
      * @param  array<int, int|string>  $recipientIds
-     * @return array{recipients: int, delivered: int, suppressed: int, failed: int}
+     * @return array{recipients: int, queued: int, suppressed: int}
      */
     public function sendToAudience(
         User $sender,
@@ -44,7 +44,7 @@ class SystemAnnouncementNotificationService
         string $recipientMode = self::RECIPIENT_MODE_ALL,
         array $recipientIds = [],
     ): array {
-        $counts = ['recipients' => 0, 'delivered' => 0, 'suppressed' => 0, 'failed' => 0];
+        $counts = ['recipients' => 0, 'queued' => 0, 'suppressed' => 0];
 
         $query = User::query()->where('id', '!=', $sender->getKey());
 
@@ -67,7 +67,7 @@ class SystemAnnouncementNotificationService
             $subject,
             $body,
             null,
-            ['delivered' => true, 'recipients' => $counts['recipients']],
+            ['queued' => true, 'recipients' => $counts['recipients']],
             $sender,
         );
         $sentCopy?->markAsRead();
@@ -76,7 +76,7 @@ class SystemAnnouncementNotificationService
     }
 
     /**
-     * @return 'delivered'|'suppressed'|'failed'
+     * @return 'queued'|'suppressed'
      */
     private function deliver(User $sender, User $recipient, string $subject, string $body): string
     {
@@ -90,16 +90,16 @@ class SystemAnnouncementNotificationService
 
         $this->inbox->record($recipient, self::NOTIFICATION_TYPE, $subject, $body, null, null, $sender);
 
+        $mailable = new SystemAnnouncementMailable($subject, $body);
+        $mailable->recordDelivery($recipient, $recipientEmail, self::NOTIFICATION_TYPE);
+
         try {
-            Mail::to($recipientEmail)->send(new SystemAnnouncementMailable($subject, $body));
-
-            $this->recorder->recordSuccess($recipient, $recipientEmail, self::NOTIFICATION_TYPE);
-
-            return 'delivered';
+            Mail::to($recipientEmail)->send($mailable);
         } catch (Throwable $exception) {
-            $this->recorder->recordFailure($recipient, $recipientEmail, self::NOTIFICATION_TYPE, $exception);
-
-            return 'failed';
+            report($exception);
+            $mailable->failed($exception);
         }
+
+        return 'queued';
     }
 }

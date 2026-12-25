@@ -83,7 +83,7 @@ class ProfilePasswordTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
         $this->assertDatabaseCount('notification_deliveries', 0);
         $this->assertDatabaseCount('user_notifications', 0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
 
         $this->actingAs($user)
             ->get(route('view.Home.php'))
@@ -126,10 +126,12 @@ class ProfilePasswordTest extends TestCase
         $this->assertSame($user->getKey(), $audit->user_id);
         $this->assertSame($user->getKey(), $audit->subject_id);
 
-        Mail::assertSent(
+        Mail::assertQueued(
             PasswordChangedMailable::class,
             fn (PasswordChangedMailable $mail): bool => $mail->hasTo($user->email),
         );
+
+        $this->assertSame(1, $this->workQueuedMailables(PasswordChangedMailable::class));
 
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $user->getKey(),
@@ -217,7 +219,7 @@ class ProfilePasswordTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
         $this->assertDatabaseCount('notification_deliveries', 0);
         $this->assertDatabaseCount('user_notifications', 0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     private function enableEmailVerification(): void

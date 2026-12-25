@@ -53,7 +53,8 @@ class InvitationRecoveryTest extends TestCase
             ->assertViewIs('invitations.recovery-success')
             ->assertSeeText('recover.me@example.net');
 
-        Mail::assertSent(InvitationLinkMailable::class, 1);
+        Mail::assertQueued(InvitationLinkMailable::class, 1);
+        $this->assertSame(1, $this->workQueuedMailables(InvitationLinkMailable::class));
 
         $invitation = $issued['invitation']->refresh();
         $this->assertSame(2, $invitation->credential_generation);
@@ -92,7 +93,7 @@ class InvitationRecoveryTest extends TestCase
 
         $freshToken = null;
 
-        Mail::assertSent(InvitationLinkMailable::class, function (InvitationLinkMailable $mail) use (&$freshToken): bool {
+        Mail::assertQueued(InvitationLinkMailable::class, function (InvitationLinkMailable $mail) use (&$freshToken): bool {
             $freshToken = basename((string) parse_url($mail->acceptUrl, PHP_URL_PATH));
 
             return true;
@@ -135,7 +136,7 @@ class InvitationRecoveryTest extends TestCase
         $this->recoverPost('cancelled.recover@example.net', $cancelled['recoveryCode'])
             ->assertSessionHasErrors(['recovery']);
 
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         $this->assertSame(1, $issued['invitation']->refresh()->credential_generation);
         $this->assertNotNull($issued['invitation']->refresh()->recovery_code_hash);
     }
@@ -149,7 +150,7 @@ class InvitationRecoveryTest extends TestCase
         $this->recoverPost('recover.me@example.net', $issued['recoveryCode'])
             ->assertSessionHasErrors(['recovery']);
 
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         $invitation = $issued['invitation']->refresh();
         $this->assertSame(1, $invitation->credential_generation);
         $this->assertNotNull($invitation->recovery_code_hash);
@@ -179,7 +180,7 @@ class InvitationRecoveryTest extends TestCase
         $this->recoverPost('recover.me@example.net', $issued['recoveryCode'])
             ->assertSessionHasErrors(['recovery']);
 
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         $this->assertSame(1, $invitation->refresh()->credential_generation);
         $this->assertNotNull($invitation->recovery_code_hash);
     }

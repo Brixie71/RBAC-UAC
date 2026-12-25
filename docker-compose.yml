@@ -1,0 +1,151 @@
+name: uac
+
+x-app-build: &app-build
+  context: .
+  target: app
+
+x-app-environment: &app-environment
+  DB_CONNECTION: pgsql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_DATABASE: ${DB_DATABASE:-uac}
+  DB_USERNAME: ${DB_USERNAME:-uac}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env before starting the stack}
+  DB_SEARCH_PATH: ${DB_SEARCH_PATH:-public}
+  REDIS_CLIENT: ${REDIS_CLIENT:-predis}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-null}
+  REDIS_DB: ${REDIS_DB:-0}
+  REDIS_CACHE_DB: ${REDIS_CACHE_DB:-1}
+  SESSION_DRIVER: redis
+  CACHE_STORE: redis
+  QUEUE_CONNECTION: redis
+  MAIL_MAILER: ${MAIL_MAILER:-smtp}
+  MAIL_HOST: mailpit
+  MAIL_PORT: "1025"
+  UAC_RUN_MIGRATIONS: "false"
+  UAC_ENSURE_OAUTH_KEYS: "false"
+
+x-app-volumes: &app-volumes
+  - public_uploads:/var/www/html/storage/app/public
+  - oauth_keys:/var/www/html/storage/oauth
+
+x-app-service: &app-service
+  build: *app-build
+  image: uac-app:local
+  restart: unless-stopped
+  env_file:
+    - .env
+  volumes: *app-volumes
+
+services:
+  app:
+    <<: *app-service
+    environment:
+      <<: *app-environment
+      UAC_RUN_MIGRATIONS: "true"
+      UAC_ENSURE_OAUTH_KEYS: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  nginx:
+    build:
+      context: .
+      target: nginx
+    image: uac-nginx:local
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "${UAC_HTTP_PORT:-80}:80"
+    volumes:
+      - public_uploads:/var/www/html/storage/app/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/up || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *app-service
+    environment: *app-environment
+    command: ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/worker.conf"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app-service
+    environment: *app-environment
+    command: ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/scheduler.conf"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-uac}
+      POSTGRES_USER: ${DB_USERNAME:-uac}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env before starting the stack}
+      DB_SEARCH_PATH: ${DB_SEARCH_PATH:-public}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-schema.sh:/docker-entrypoint-initdb.d/10-init-schema.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 500
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+
+volumes:
+  pgdata:
+  redisdata:
+  public_uploads:
+  oauth_keys:

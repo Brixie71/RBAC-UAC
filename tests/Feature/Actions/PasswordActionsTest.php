@@ -78,7 +78,7 @@ class PasswordActionsTest extends TestCase
 
         $rawToken = null;
 
-        Mail::assertSent(PasswordResetMailable::class, function (PasswordResetMailable $mail) use ($target, &$rawToken): bool {
+        Mail::assertQueued(PasswordResetMailable::class, function (PasswordResetMailable $mail) use ($target, &$rawToken): bool {
             $rawToken = basename((string) parse_url($mail->resetUrl, PHP_URL_PATH));
 
             return $mail->hasTo($target->email);
@@ -87,6 +87,8 @@ class PasswordActionsTest extends TestCase
         $this->assertNotEmpty($rawToken);
         $this->assertStringNotContainsString($rawToken, json_encode($audit->new_values, JSON_THROW_ON_ERROR));
         $this->assertDatabaseMissing('password_reset_requests', ['token_hash' => $rawToken]);
+
+        $this->assertSame(1, $this->workQueuedMailables(PasswordResetMailable::class));
 
         $delivery = NotificationDelivery::query()->sole();
         $this->assertSame($target->getKey(), $delivery->user_id);
@@ -98,6 +100,8 @@ class PasswordActionsTest extends TestCase
 
     public function test_force_reset_transport_failure_keeps_flag_and_records_failed_delivery(): void
     {
+        Mail::fake();
+
         $actor = $this->makeUser(['UserPasswords.php' => Allow::EDIT->value]);
         $target = $this->makeUser(
             ['Home.php' => Allow::VIEW->value],
@@ -106,11 +110,13 @@ class PasswordActionsTest extends TestCase
 
         $this->login($target, 'Old-Password#1');
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
-
         app(ForceUserPasswordResetAction::class)->execute($actor, $target);
+
+        Mail::assertQueued(PasswordResetMailable::class);
+        $this->failQueuedMailables(
+            PasswordResetMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        );
 
         $this->get(route('view.Home.php'))
             ->assertRedirect(route('login'))
@@ -202,7 +208,7 @@ class PasswordActionsTest extends TestCase
         $this->assertFalse((bool) $invited->refresh()->password_reset_required);
         $this->assertDatabaseCount('password_reset_requests', 0);
         $this->assertDatabaseCount('audit_logs', 0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_complete_forced_reset_policy_failure_does_not_consume_token(): void
@@ -259,7 +265,7 @@ class PasswordActionsTest extends TestCase
         $this->assertSame([], $audit->new_values);
         $this->assertStringNotContainsString('N3w-Password#2026', json_encode($audit->toArray(), JSON_THROW_ON_ERROR));
 
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         $this->assertDatabaseCount('notification_deliveries', 0);
         $this->assertDatabaseCount('user_notifications', 0);
     }
@@ -348,7 +354,7 @@ class PasswordActionsTest extends TestCase
         $this->assertSame([], $audit->old_values);
         $this->assertSame([], $audit->new_values);
 
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         $this->assertDatabaseCount('notification_deliveries', 0);
         $this->assertDatabaseCount('user_notifications', 0);
     }
@@ -398,10 +404,12 @@ class PasswordActionsTest extends TestCase
         $this->assertSame([], $audit->new_values);
         $this->assertStringNotContainsString('N3w-Password#2026', json_encode($audit->toArray(), JSON_THROW_ON_ERROR));
 
-        Mail::assertSent(
+        Mail::assertQueued(
             PasswordChangedMailable::class,
             fn (PasswordChangedMailable $mail): bool => $mail->hasTo($user->email),
         );
+
+        $this->assertSame(1, $this->workQueuedMailables(PasswordChangedMailable::class));
 
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $user->getKey(),
@@ -465,11 +473,13 @@ class PasswordActionsTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
         $this->assertDatabaseCount('notification_deliveries', 0);
         $this->assertDatabaseCount('user_notifications', 0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_change_own_password_transport_failure_never_rolls_back(): void
     {
+        Mail::fake();
+
         $user = $this->makeUser(
             ['Home.php' => Allow::VIEW->value],
             ['password' => 'Old-Password#1'],
@@ -478,15 +488,17 @@ class PasswordActionsTest extends TestCase
         $this->login($user, 'Old-Password#1');
         $currentSessionId = session()->getId();
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
-
         app(ChangeOwnPasswordAction::class)->execute(
             $user,
             'Old-Password#1',
             'N3w-Password#2026',
             $currentSessionId,
+        );
+
+        Mail::assertQueued(PasswordChangedMailable::class);
+        $this->failQueuedMailables(
+            PasswordChangedMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
         );
 
         $this->assertTrue(Hash::check('N3w-Password#2026', $user->refresh()->password));

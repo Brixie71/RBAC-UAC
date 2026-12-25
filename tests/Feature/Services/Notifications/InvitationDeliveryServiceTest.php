@@ -43,9 +43,19 @@ class InvitationDeliveryServiceTest extends TestCase
         $token = 'raw-invitation-token-0123456789abcdef';
         $recoveryCode = '654321';
 
-        $delivery = $this->service()->sendInvitationLink($linkRequest, $token, $recoveryCode, 15);
+        $this->service()->sendInvitationLink($linkRequest, $token, $recoveryCode, 15);
 
-        $this->assertNotNull($delivery);
+        Mail::assertQueued(
+            InvitationLinkMailable::class,
+            fn (InvitationLinkMailable $mail): bool => $mail->hasTo($invitation->invited_email)
+                && str_contains($mail->acceptUrl, $token)
+                && $mail->recoveryCode === $recoveryCode
+                && $mail->expiresInMinutes === 15,
+        );
+
+        $this->assertSame(1, $this->workQueuedMailables(InvitationLinkMailable::class));
+
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_INVITATION_LINK, $delivery->notification_type);
         $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
         $this->assertSame($invitation->invited_email, $delivery->recipient_email);
@@ -64,14 +74,6 @@ class InvitationDeliveryServiceTest extends TestCase
 
         $linkRequest->refresh();
         $this->assertSame($delivery->getKey(), $linkRequest->delivery_id);
-
-        Mail::assertSent(
-            InvitationLinkMailable::class,
-            fn (InvitationLinkMailable $mail): bool => $mail->hasTo($invitation->invited_email)
-                && str_contains($mail->acceptUrl, $token)
-                && $mail->recoveryCode === $recoveryCode
-                && $mail->expiresInMinutes === 15,
-        );
 
         $body = (new InvitationLinkMailable(
             acceptUrl: route('invitations.accept.show', ['token' => $token]),
@@ -92,7 +94,7 @@ class InvitationDeliveryServiceTest extends TestCase
 
         $this->service()->sendInvitationLink($linkRequest, 'resend-token-value', '');
 
-        Mail::assertSent(
+        Mail::assertQueued(
             InvitationLinkMailable::class,
             fn (InvitationLinkMailable $mail): bool => $mail->recoveryCode === null,
         );
@@ -111,18 +113,22 @@ class InvitationDeliveryServiceTest extends TestCase
         $invitation = $this->makeInvitation();
         $linkRequest = $this->makeLinkRequest($invitation);
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
+        Mail::fake();
 
-        $delivery = $this->service()->sendInvitationLink(
+        $this->service()->sendInvitationLink(
             $linkRequest,
             'raw-invitation-token-value',
             '123456',
             15,
         );
 
-        $this->assertNotNull($delivery);
+        Mail::assertQueued(InvitationLinkMailable::class);
+        $this->assertSame(1, $this->failQueuedMailables(
+            InvitationLinkMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        ));
+
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(NotificationDelivery::STATUS_FAILED, $delivery->status);
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_INVITATION_LINK, $delivery->notification_type);
         $this->assertSame('delivery_failed', $delivery->failure_code);
@@ -136,19 +142,21 @@ class InvitationDeliveryServiceTest extends TestCase
         $invitation = $this->makeInvitation();
         $linkRequest = $this->makeLinkRequest($invitation, InvitationLinkRequest::METHOD_DIRECT_ACCOUNT_SETUP);
 
-        $delivery = $this->service()->sendDirectAccountSetupLink($linkRequest, 'direct-setup-token-value');
+        $this->service()->sendDirectAccountSetupLink($linkRequest, 'direct-setup-token-value');
 
-        $this->assertNotNull($delivery);
-        $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_DIRECT_ACCOUNT_SETUP, $delivery->notification_type);
-        $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
-        $this->assertSame($invitation->invited_email, $delivery->recipient_email);
-        $this->assertSame($delivery->getKey(), $linkRequest->fresh()->delivery_id);
-
-        Mail::assertSent(
+        Mail::assertQueued(
             DirectAccountSetupMailable::class,
             fn (DirectAccountSetupMailable $mail): bool => $mail->hasTo($invitation->invited_email)
                 && str_contains($mail->setupUrl, 'direct-setup-token-value'),
         );
+
+        $this->assertSame(1, $this->workQueuedMailables(DirectAccountSetupMailable::class));
+
+        $delivery = NotificationDelivery::query()->sole();
+        $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_DIRECT_ACCOUNT_SETUP, $delivery->notification_type);
+        $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
+        $this->assertSame($invitation->invited_email, $delivery->recipient_email);
+        $this->assertSame($delivery->getKey(), $linkRequest->fresh()->delivery_id);
 
         $body = (new DirectAccountSetupMailable(
             setupUrl: route('invitations.accept.show', ['token' => 'direct-setup-token-value']),
@@ -164,13 +172,17 @@ class InvitationDeliveryServiceTest extends TestCase
         $invitation = $this->makeInvitation();
         $linkRequest = $this->makeLinkRequest($invitation, InvitationLinkRequest::METHOD_DIRECT_ACCOUNT_SETUP);
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
+        Mail::fake();
 
-        $delivery = $this->service()->sendDirectAccountSetupLink($linkRequest, 'direct-setup-token-value');
+        $this->service()->sendDirectAccountSetupLink($linkRequest, 'direct-setup-token-value');
 
-        $this->assertNotNull($delivery);
+        Mail::assertQueued(DirectAccountSetupMailable::class);
+        $this->failQueuedMailables(
+            DirectAccountSetupMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        );
+
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(NotificationDelivery::STATUS_FAILED, $delivery->status);
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_DIRECT_ACCOUNT_SETUP, $delivery->notification_type);
         $this->assertSame($delivery->getKey(), $linkRequest->fresh()->delivery_id);
@@ -183,22 +195,24 @@ class InvitationDeliveryServiceTest extends TestCase
         $verification = $this->makeVerificationRequest($user, EmailVerificationRequest::PURPOSE_ACCOUNT_ACTIVATION);
         $token = 'activation-token-value';
 
-        $delivery = $this->service()->sendEmailVerification($verification, $token);
+        $this->service()->sendEmailVerification($verification, $token);
 
-        $this->assertNotNull($delivery);
+        Mail::assertQueued(
+            EmailVerificationMailable::class,
+            fn (EmailVerificationMailable $mail): bool => $mail->hasTo($verification->email)
+                && str_contains($mail->verificationUrl, $token),
+        );
+        Mail::assertNotQueued(EmailChangeVerificationMailable::class);
+
+        $this->assertSame(1, $this->workQueuedMailables(EmailVerificationMailable::class));
+
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_ACCOUNT_ACTIVATION, $delivery->notification_type);
         $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
         $this->assertSame($verification->email, $delivery->recipient_email);
         $this->assertSame($user->getKey(), $delivery->user_id);
         $this->assertSame(EmailVerificationRequest::PURPOSE_ACCOUNT_ACTIVATION, $delivery->context['purpose']);
         $this->assertStringNotContainsString($token, json_encode($delivery->context, JSON_THROW_ON_ERROR));
-
-        Mail::assertSent(
-            EmailVerificationMailable::class,
-            fn (EmailVerificationMailable $mail): bool => $mail->hasTo($verification->email)
-                && str_contains($mail->verificationUrl, $token),
-        );
-        Mail::assertNotSent(EmailChangeVerificationMailable::class);
 
         $body = (new EmailVerificationMailable(
             verificationUrl: route('email-verification.show', ['token' => $token]),
@@ -216,21 +230,23 @@ class InvitationDeliveryServiceTest extends TestCase
         $verification = $this->makeVerificationRequest($user, EmailVerificationRequest::PURPOSE_EMAIL_CHANGE, 'new@example.test');
         $token = 'email-change-token-value';
 
-        $delivery = $this->service()->sendEmailVerification($verification, $token);
+        $this->service()->sendEmailVerification($verification, $token);
 
-        $this->assertNotNull($delivery);
+        Mail::assertQueued(
+            EmailChangeVerificationMailable::class,
+            fn (EmailChangeVerificationMailable $mail): bool => $mail->hasTo('new@example.test')
+                && str_contains($mail->verificationUrl, $token),
+        );
+        Mail::assertNotQueued(EmailVerificationMailable::class);
+
+        $this->assertSame(1, $this->workQueuedMailables(EmailChangeVerificationMailable::class));
+
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_EMAIL_CHANGE_VERIFICATION, $delivery->notification_type);
         $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
         $this->assertSame('new@example.test', $delivery->recipient_email);
         $this->assertSame(EmailVerificationRequest::PURPOSE_EMAIL_CHANGE, $delivery->context['purpose']);
         $this->assertStringNotContainsString($token, json_encode($delivery->context, JSON_THROW_ON_ERROR));
-
-        Mail::assertSent(
-            EmailChangeVerificationMailable::class,
-            fn (EmailChangeVerificationMailable $mail): bool => $mail->hasTo('new@example.test')
-                && str_contains($mail->verificationUrl, $token),
-        );
-        Mail::assertNotSent(EmailVerificationMailable::class);
 
         $body = (new EmailChangeVerificationMailable(
             verificationUrl: route('email-change.confirm.show', ['token' => $token]),
@@ -243,16 +259,20 @@ class InvitationDeliveryServiceTest extends TestCase
 
     public function test_email_verification_failure_is_recorded_and_never_throws(): void
     {
+        Mail::fake();
+
         $user = User::factory()->create(['account_status' => 'invited']);
         $verification = $this->makeVerificationRequest($user, EmailVerificationRequest::PURPOSE_ACCOUNT_ACTIVATION);
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
+        $this->service()->sendEmailVerification($verification, 'activation-token-value');
 
-        $delivery = $this->service()->sendEmailVerification($verification, 'activation-token-value');
+        Mail::assertQueued(EmailVerificationMailable::class);
+        $this->failQueuedMailables(
+            EmailVerificationMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        );
 
-        $this->assertNotNull($delivery);
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(NotificationDelivery::STATUS_FAILED, $delivery->status);
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_ACCOUNT_ACTIVATION, $delivery->notification_type);
         $this->assertSame($user->getKey(), $delivery->user_id);
@@ -264,20 +284,22 @@ class InvitationDeliveryServiceTest extends TestCase
         $user = User::factory()->create();
         $token = 'password-reset-token-value';
 
-        $delivery = $this->service()->sendForcedPasswordReset($user, $token);
+        $this->service()->sendForcedPasswordReset($user, $token);
 
-        $this->assertNotNull($delivery);
+        Mail::assertQueued(
+            PasswordResetMailable::class,
+            fn (PasswordResetMailable $mail): bool => $mail->hasTo($user->email)
+                && str_contains($mail->resetUrl, $token),
+        );
+
+        $this->assertSame(1, $this->workQueuedMailables(PasswordResetMailable::class));
+
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_FORCED_PASSWORD_RESET, $delivery->notification_type);
         $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
         $this->assertSame($user->email, $delivery->recipient_email);
         $this->assertSame($user->getKey(), $delivery->user_id);
         $this->assertStringNotContainsString($token, json_encode($delivery->context, JSON_THROW_ON_ERROR));
-
-        Mail::assertSent(
-            PasswordResetMailable::class,
-            fn (PasswordResetMailable $mail): bool => $mail->hasTo($user->email)
-                && str_contains($mail->resetUrl, $token),
-        );
 
         $body = (new PasswordResetMailable(
             resetUrl: route('password-reset.show', ['token' => $token]),
@@ -290,15 +312,19 @@ class InvitationDeliveryServiceTest extends TestCase
 
     public function test_forced_password_reset_failure_is_recorded_and_never_throws(): void
     {
+        Mail::fake();
+
         $user = User::factory()->create();
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
+        $this->service()->sendForcedPasswordReset($user, 'password-reset-token-value');
 
-        $delivery = $this->service()->sendForcedPasswordReset($user, 'password-reset-token-value');
+        Mail::assertQueued(PasswordResetMailable::class);
+        $this->failQueuedMailables(
+            PasswordResetMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        );
 
-        $this->assertNotNull($delivery);
+        $delivery = NotificationDelivery::query()->sole();
         $this->assertSame(NotificationDelivery::STATUS_FAILED, $delivery->status);
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_FORCED_PASSWORD_RESET, $delivery->notification_type);
         $this->assertSame($user->getKey(), $delivery->user_id);
@@ -309,19 +335,21 @@ class InvitationDeliveryServiceTest extends TestCase
         Mail::fake();
         $user = User::factory()->create();
 
-        $delivery = $this->service()->sendEmailChangeCancellation($user, 'pending@example.test', 'Requested by support.');
+        $this->service()->sendEmailChangeCancellation($user, 'pending@example.test', 'Requested by support.');
 
-        $this->assertNotNull($delivery);
-        $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_EMAIL_CHANGE_CANCELLED, $delivery->notification_type);
-        $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
-        $this->assertSame($user->email, $delivery->recipient_email);
-        $this->assertSame($user->getKey(), $delivery->user_id);
-
-        Mail::assertSent(
+        Mail::assertQueued(
             EmailChangeCancelledMailable::class,
             fn (EmailChangeCancelledMailable $mail): bool => $mail->hasTo($user->email)
                 && $mail->currentEmail === $user->email,
         );
+
+        $this->assertSame(1, $this->workQueuedMailables(EmailChangeCancelledMailable::class));
+
+        $delivery = NotificationDelivery::query()->sole();
+        $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_EMAIL_CHANGE_CANCELLED, $delivery->notification_type);
+        $this->assertSame(NotificationDelivery::STATUS_DELIVERED, $delivery->status);
+        $this->assertSame($user->email, $delivery->recipient_email);
+        $this->assertSame($user->getKey(), $delivery->user_id);
 
         $body = (new EmailChangeCancelledMailable(currentEmail: $user->email))->render();
         $this->assertStringContainsString($user->email, $body);
@@ -330,15 +358,19 @@ class InvitationDeliveryServiceTest extends TestCase
 
     public function test_email_change_cancellation_failure_is_recorded_and_never_throws(): void
     {
+        Mail::fake();
+
         $user = User::factory()->create();
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
+        $this->service()->sendEmailChangeCancellation($user);
 
-        $failed = $this->service()->sendEmailChangeCancellation($user);
+        Mail::assertQueued(EmailChangeCancelledMailable::class);
+        $this->failQueuedMailables(
+            EmailChangeCancelledMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        );
 
-        $this->assertNotNull($failed);
+        $failed = NotificationDelivery::query()->sole();
         $this->assertSame(NotificationDelivery::STATUS_FAILED, $failed->status);
         $this->assertSame(InvitationDeliveryService::NOTIFICATION_TYPE_EMAIL_CHANGE_CANCELLED, $failed->notification_type);
         $this->assertSame($user->getKey(), $failed->user_id);

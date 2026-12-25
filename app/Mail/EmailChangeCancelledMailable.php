@@ -2,7 +2,9 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\RecordsNotificationDelivery;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
@@ -13,9 +15,9 @@ use Illuminate\Queue\SerializesModels;
  * The message confirms that the current verified address is unchanged and
  * deliberately omits internal administrative details.
  */
-class EmailChangeCancelledMailable extends Mailable
+class EmailChangeCancelledMailable extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RecordsNotificationDelivery, SerializesModels;
 
     /**
      * Create a new message.

@@ -138,12 +138,14 @@ class InvitationAcceptanceTest extends TestCase
 
         $verificationToken = null;
 
-        Mail::assertSent(EmailVerificationMailable::class, function (EmailVerificationMailable $mail) use (&$verificationToken): bool {
+        Mail::assertQueued(EmailVerificationMailable::class, function (EmailVerificationMailable $mail) use (&$verificationToken): bool {
             parse_str((string) parse_url($mail->verificationUrl, PHP_URL_QUERY), $query);
             $verificationToken = (string) ($query['token'] ?? '');
 
             return true;
         });
+
+        $this->assertSame(1, $this->workQueuedMailables(EmailVerificationMailable::class));
 
         $this->assertNotSame('', $verificationToken);
         $this->assertNotSame($verificationToken, $verification->token_hash);

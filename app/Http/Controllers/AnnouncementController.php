@@ -122,9 +122,8 @@ class AnnouncementController extends Controller
                 'subject' => $validated['subject'],
                 'recipient_mode' => $recipientMode,
                 'recipients' => $outcome['recipients'],
-                'delivered' => $outcome['delivered'],
+                'queued' => $outcome['queued'],
                 'suppressed' => $outcome['suppressed'],
-                'failed' => $outcome['failed'],
                 'style' => $style,
                 'position' => $position,
                 'dismissible' => $dismissible,
@@ -134,12 +133,11 @@ class AnnouncementController extends Controller
         return redirect()
             ->route('add.Notifications.php')
             ->with('status', sprintf(
-                'Announcement processed for %d %s: %d delivered, %d suppressed by preferences, %d failed.',
+                'Announcement queued for %d %s: %d queued, %d suppressed by preferences.',
                 $outcome['recipients'],
                 $outcome['recipients'] === 1 ? 'account' : 'accounts',
-                $outcome['delivered'],
+                $outcome['queued'],
                 $outcome['suppressed'],
-                $outcome['failed'],
             ));
     }
 }

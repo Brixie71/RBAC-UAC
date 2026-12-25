@@ -35,7 +35,7 @@ class EmailChangeFlowTest extends TestCase
     {
         app(RequestEmailChangeAction::class)->execute($user, self::PASSWORD, $email);
 
-        $mailable = Mail::sent(EmailChangeVerificationMailable::class)->last();
+        $mailable = Mail::queued(EmailChangeVerificationMailable::class)->last();
 
         $this->assertNotNull($mailable);
 
@@ -250,13 +250,17 @@ class EmailChangeFlowTest extends TestCase
 
     public function test_request_transport_failure_keeps_pending_and_records_failed_delivery(): void
     {
+        Mail::fake();
+
         $user = $this->user();
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
-
         app(RequestEmailChangeAction::class)->execute($user, self::PASSWORD, 'new-address@example.com');
+
+        Mail::assertQueued(EmailChangeVerificationMailable::class);
+        $this->failQueuedMailables(
+            EmailChangeVerificationMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        );
 
         $this->assertDatabaseHas('user_email_addresses', [
             'user_id' => $user->getKey(),

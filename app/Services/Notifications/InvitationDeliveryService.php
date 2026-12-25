@@ -10,7 +10,6 @@ use App\Mail\InvitationLinkMailable;
 use App\Mail\PasswordResetMailable;
 use App\Models\EmailVerificationRequest;
 use App\Models\InvitationLinkRequest;
-use App\Models\NotificationDelivery;
 use App\Models\User;
 use App\Services\Settings\AccountLinkExpirationSettings;
 use Illuminate\Mail\Mailable;
@@ -19,16 +18,15 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Sends invitation, direct-setup, verification, password-reset, and email
+ * Queues invitation, direct-setup, verification, password-reset, and email
  * change cancellation emails through the immutable notification delivery
  * recorder.
  *
- * Raw tokens travel once through the mailable arguments; they are never
- * persisted, logged, or audited by this service. A send never throws: the
- * outcome — successful or classified failure — is recorded as an immutable
- * delivery row, and the returned delivery id is linked onto the generating
- * invitation link request without touching the existing
- * notification_deliveries semantics.
+ * Raw tokens travel once through the queued mailable arguments; they are
+ * never persisted, logged, or audited by this service. The mailable records
+ * its outcome from the worker's success or failure path, and the delivery id
+ * is linked onto the generating invitation link request without touching the
+ * existing notification_deliveries semantics. Dispatching never throws.
  */
 class InvitationDeliveryService
 {
@@ -50,23 +48,22 @@ class InvitationDeliveryService
     private const PASSWORD_RESET_EXPIRES_IN_MINUTES = 60;
 
     public function __construct(
-        private readonly NotificationDeliveryRecorder $recorder,
         private readonly AccountLinkExpirationSettings $settings,
     ) {}
 
     /**
-     * Send the initial invitation link with the recovery code.
+     * Queue the initial invitation link with the recovery code.
      */
     public function sendInvitationLink(
         InvitationLinkRequest $linkRequest,
         string $token,
         string $recoveryCode,
         ?int $recoveryExpiresInMinutes = null,
-    ): ?NotificationDelivery {
+    ): void {
         $expiresInMinutes = $this->settings
             ->getMinutes(AccountLinkExpirationSettings::KEY_INVITATION_LINK);
 
-        return $this->sendInvitation(
+        $this->sendInvitation(
             $linkRequest,
             new InvitationLinkMailable(
                 acceptUrl: route('invitations.accept.show', ['token' => $token]),
@@ -79,16 +76,16 @@ class InvitationDeliveryService
     }
 
     /**
-     * Send a direct account password-setup link.
+     * Queue a direct account password-setup link.
      */
     public function sendDirectAccountSetupLink(
         InvitationLinkRequest $linkRequest,
         string $token,
-    ): ?NotificationDelivery {
+    ): void {
         $expiresInMinutes = $this->settings
             ->getMinutes(AccountLinkExpirationSettings::KEY_INVITATION_LINK);
 
-        return $this->sendInvitation(
+        $this->sendInvitation(
             $linkRequest,
             new DirectAccountSetupMailable(
                 setupUrl: route('invitations.accept.show', ['token' => $token]),
@@ -99,13 +96,13 @@ class InvitationDeliveryService
     }
 
     /**
-     * Send an email verification link, choosing the subject, view, route,
+     * Queue an email verification link, choosing the subject, view, route,
      * and notification type from the request purpose.
      */
     public function sendEmailVerification(
         EmailVerificationRequest $verificationRequest,
         string $token,
-    ): ?NotificationDelivery {
+    ): void {
         $expiresInMinutes = $this->settings
             ->getMinutes(AccountLinkExpirationSettings::KEY_EMAIL_VERIFICATION);
 
@@ -128,69 +125,49 @@ class InvitationDeliveryService
             EmailVerificationRequest::PURPOSE_EMAIL_CHANGE => self::NOTIFICATION_TYPE_EMAIL_CHANGE_VERIFICATION,
         };
 
-        $recipient = $verificationRequest->email;
-        $user = $verificationRequest->user;
+        $recipient = (string) $verificationRequest->email;
         $context = [
             'purpose' => $verificationRequest->purpose,
             'expires_at' => $verificationRequest->expires_at?->toIso8601String(),
         ];
 
-        try {
-            Mail::to($recipient)->send($mailable);
+        $mailable->recordDelivery(
+            $verificationRequest->user,
+            $recipient,
+            $notificationType,
+            $context,
+        );
 
-            return $this->recorder->recordSuccess(
-                $user,
-                $recipient,
-                $notificationType,
-                $context,
-            );
-        } catch (Throwable $exception) {
-            return $this->recorder->recordFailure(
-                $user,
-                $recipient,
-                $notificationType,
-                $exception,
-                $context,
-            );
-        }
+        $this->dispatch($mailable, $recipient);
     }
 
     /**
-     * Send the forced password-reset email, recording the immutable delivery
-     * outcome. The raw token travels only through the mailable argument; it
-     * is never persisted, logged, or audited.
+     * Queue the forced password-reset email. The raw token travels only
+     * through the mailable argument; it is never persisted, logged, or
+     * audited.
      */
     public function sendForcedPasswordReset(
         User $user,
         string $token,
-    ): ?NotificationDelivery {
+    ): void {
         $recipient = (string) $user->email;
-        $mailable = new PasswordResetMailable(
-            resetUrl: route('password-reset.show', ['token' => $token]),
-            expiresInMinutes: self::PASSWORD_RESET_EXPIRES_IN_MINUTES,
-        );
         $context = [
             'expires_at' => now()->addMinutes(self::PASSWORD_RESET_EXPIRES_IN_MINUTES)->toIso8601String(),
         ];
 
-        try {
-            Mail::to($recipient)->send($mailable);
+        $mailable = new PasswordResetMailable(
+            resetUrl: route('password-reset.show', ['token' => $token]),
+            expiresInMinutes: self::PASSWORD_RESET_EXPIRES_IN_MINUTES,
+        );
 
-            return $this->recorder->recordSuccess(
-                $user,
-                $recipient,
-                self::NOTIFICATION_TYPE_FORCED_PASSWORD_RESET,
-                $context,
-            );
-        } catch (Throwable $exception) {
-            return $this->recorder->recordFailure(
-                $user,
-                $recipient,
-                self::NOTIFICATION_TYPE_FORCED_PASSWORD_RESET,
-                $exception,
-                $context,
-            );
-        }
+        $mailable->recordDelivery(
+            $user,
+            $recipient,
+            self::NOTIFICATION_TYPE_FORCED_PASSWORD_RESET,
+            $context,
+        );
+
+        $this->dispatch($mailable, $recipient);
     }
 
     /**
@@ -201,72 +178,52 @@ class InvitationDeliveryService
         User $user,
         ?string $pendingEmail = null,
         ?string $reason = null,
-    ): ?NotificationDelivery {
+    ): void {
         $recipient = (string) $user->email;
+        $mailable = new EmailChangeCancelledMailable(
+            currentEmail: $recipient,
+            pendingEmail: $pendingEmail,
+            reason: $reason,
+        );
 
-        try {
-            Mail::to($recipient)->send(new EmailChangeCancelledMailable(
-                currentEmail: $recipient,
-                pendingEmail: $pendingEmail,
-                reason: $reason,
-            ));
+        $mailable->recordDelivery(
+            $user,
+            $recipient,
+            self::NOTIFICATION_TYPE_EMAIL_CHANGE_CANCELLED,
+        );
 
-            return $this->recorder->recordSuccess(
-                $user,
-                $recipient,
-                self::NOTIFICATION_TYPE_EMAIL_CHANGE_CANCELLED,
-            );
-        } catch (Throwable $exception) {
-            return $this->recorder->recordFailure(
-                $user,
-                $recipient,
-                self::NOTIFICATION_TYPE_EMAIL_CHANGE_CANCELLED,
-                $exception,
-            );
-        }
+        $this->dispatch($mailable, $recipient);
     }
 
     /**
-     * Send one invitation mailable, record the outcome, and best-effort
-     * link the delivery row onto the link request.
+     * Queue one invitation mailable and link its delivery row back onto the
+     * generating link request.
      */
     private function sendInvitation(
         InvitationLinkRequest $linkRequest,
         Mailable $mailable,
         string $notificationType,
-    ): ?NotificationDelivery {
-        $recipient = $linkRequest->recipient_email;
-        $user = $linkRequest->invitation?->user;
-        $context = $this->invitationContext($linkRequest);
+    ): void {
+        $recipient = (string) $linkRequest->recipient_email;
+        $mailable->recordDelivery(
+            $linkRequest->invitation?->user,
+            $recipient,
+            $notificationType,
+            $this->invitationContext($linkRequest),
+            $linkRequest,
+        );
 
+        $this->dispatch($mailable, $recipient);
+    }
+
+    private function dispatch(Mailable $mailable, string $recipient): void
+    {
         try {
             Mail::to($recipient)->send($mailable);
-
-            $delivery = $this->recorder->recordSuccess(
-                $user,
-                $recipient,
-                $notificationType,
-                $context,
-            );
         } catch (Throwable $exception) {
-            $delivery = $this->recorder->recordFailure(
-                $user,
-                $recipient,
-                $notificationType,
-                $exception,
-                $context,
-            );
+            report($exception);
+            $mailable->failed($exception);
         }
-
-        if ($delivery !== null) {
-            try {
-                $linkRequest->forceFill(['delivery_id' => $delivery->getKey()])->save();
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        }
-
-        return $delivery;
     }
 
     /**

@@ -32,7 +32,7 @@ class SecurityNotificationRetryService
         }
 
         return function () use ($delivery, $mailable): void {
-            Mail::to((string) $delivery->recipient_email)->send($mailable);
+            Mail::to((string) $delivery->recipient_email)->sendNow($mailable);
         };
     }
 

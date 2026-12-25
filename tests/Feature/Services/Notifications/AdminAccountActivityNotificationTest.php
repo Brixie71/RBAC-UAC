@@ -196,7 +196,7 @@ class AdminAccountActivityNotificationTest extends TestCase
 
         $token = null;
 
-        Mail::assertSent(EmailVerificationMailable::class, function (EmailVerificationMailable $mail) use (&$token): bool {
+        Mail::assertQueued(EmailVerificationMailable::class, function (EmailVerificationMailable $mail) use (&$token): bool {
             parse_str((string) parse_url($mail->verificationUrl, PHP_URL_QUERY), $query);
             $token = (string) ($query['token'] ?? '');
 

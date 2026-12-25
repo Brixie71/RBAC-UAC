@@ -5,6 +5,7 @@ namespace Tests\Feature\Http;
 use App\Actions\IssueUserInvitationAction;
 use App\Mail\DirectAccountSetupMailable;
 use App\Mail\InvitationLinkMailable;
+use App\Mail\PasswordChangedMailable;
 use App\Models\AuditLog;
 use App\Models\InvitationLinkRequest;
 use App\Models\NotificationDelivery;
@@ -69,9 +70,11 @@ class AdminInvitationTest extends TestCase
         $this->assertSame(UserInvitation::ACCEPTANCE_FLOW_PASSWORD_SETUP_ONLY, $invitation->acceptance_flow);
         $this->assertSame(1, $invitation->credential_generation);
 
-        $mailable = Mail::sent(InvitationLinkMailable::class)->sole();
+        $mailable = Mail::queued(InvitationLinkMailable::class)->sole();
         $this->assertTrue($mailable->hasTo('new.member@example.net'));
         $this->assertNotNull($mailable->recoveryCode);
+
+        $this->assertSame(1, $this->workQueuedMailables(InvitationLinkMailable::class));
 
         $rawToken = basename((string) parse_url($mailable->acceptUrl, PHP_URL_PATH));
         $rawRecoveryCode = (string) $mailable->recoveryCode;
@@ -119,11 +122,13 @@ class AdminInvitationTest extends TestCase
         $this->assertSame(UserInvitation::METHOD_DIRECT_ACCOUNT_SETUP, $invitation->method);
         $this->assertNull($invitation->user->name);
 
-        Mail::assertSent(
+        Mail::assertQueued(
             DirectAccountSetupMailable::class,
             fn (DirectAccountSetupMailable $mail): bool => $mail->hasTo('direct.member@example.net'),
         );
-        Mail::assertNotSent(InvitationLinkMailable::class);
+        Mail::assertNotQueued(InvitationLinkMailable::class);
+
+        $this->assertSame(1, $this->workQueuedMailables(DirectAccountSetupMailable::class));
 
         $this->assertDatabaseHas('notification_deliveries', [
             'recipient_email' => 'direct.member@example.net',
@@ -181,7 +186,7 @@ class AdminInvitationTest extends TestCase
             ->assertSessionHasErrors(['email']);
 
         $this->assertDatabaseCount('user_invitations', 0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_enabled_update_only_updates_name_ignores_extra_fields_and_audits_changes(): void
@@ -300,7 +305,7 @@ class AdminInvitationTest extends TestCase
         $invitation = $invited['invitation']->refresh();
         $this->assertSame(1, $invitation->credential_generation);
         $this->assertNull($invitation->revoked_at);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_permitted_admin_resends_invitation_rotates_credentials_and_delivers(): void
@@ -319,6 +324,14 @@ class AdminInvitationTest extends TestCase
             ->assertRedirect(route('list.users'))
             ->assertSessionHas('status', 'A fresh invitation link was sent to the recipient.');
 
+        Mail::assertQueued(
+            InvitationLinkMailable::class,
+            fn (InvitationLinkMailable $mail): bool => $mail->hasTo('rotate.me@example.net')
+                && $mail->recoveryCode === null,
+        );
+
+        $this->assertSame(1, $this->workQueuedMailables(InvitationLinkMailable::class));
+
         $invitation = $issued['invitation']->refresh();
         $this->assertSame(2, $invitation->credential_generation);
         $this->assertSame(2, $invitation->sent_count);
@@ -334,12 +347,6 @@ class AdminInvitationTest extends TestCase
             'notification_type' => 'invitation_link',
             'status' => NotificationDelivery::STATUS_DELIVERED,
         ]);
-
-        Mail::assertSent(
-            InvitationLinkMailable::class,
-            fn (InvitationLinkMailable $mail): bool => $mail->hasTo('rotate.me@example.net')
-                && $mail->recoveryCode === null,
-        );
     }
 
     public function test_permitted_admin_resends_direct_account_setup_with_direct_setup_email(): void
@@ -368,16 +375,18 @@ class AdminInvitationTest extends TestCase
             ->assertRedirect(route('edit.users', $invitation->user))
             ->assertSessionHas('status', 'A fresh invitation link was sent to the recipient.');
 
+        Mail::assertQueued(
+            DirectAccountSetupMailable::class,
+            fn (DirectAccountSetupMailable $mail): bool => $mail->hasTo('direct.resend@example.net'),
+        );
+
+        $this->assertSame(2, $this->workQueuedMailables(DirectAccountSetupMailable::class));
+
         $this->assertDatabaseHas('notification_deliveries', [
             'recipient_email' => 'direct.resend@example.net',
             'notification_type' => 'direct_account_setup',
             'status' => NotificationDelivery::STATUS_DELIVERED,
         ]);
-
-        Mail::assertSent(
-            DirectAccountSetupMailable::class,
-            fn (DirectAccountSetupMailable $mail): bool => $mail->hasTo('direct.resend@example.net'),
-        );
     }
 
     public function test_resend_rate_limit_returns_validation_error_without_rotating(): void
@@ -601,6 +610,8 @@ class AdminInvitationTest extends TestCase
 
         $this->assertFalse($target->refresh()->password_reset_required);
         $this->assertTrue(Hash::check('Cleared#Password1', $target->password));
+        Mail::assertQueued(PasswordChangedMailable::class);
+        $this->assertSame(1, $this->workQueuedMailables(PasswordChangedMailable::class));
         $this->assertDatabaseHas('notification_deliveries', [
             'recipient_email' => 'reset.flag@example.net',
             'notification_type' => 'password_changed',

@@ -39,7 +39,7 @@ class EmailVerificationFlowTest extends TestCase
 
         $token = null;
 
-        Mail::assertSent(EmailVerificationMailable::class, function (EmailVerificationMailable $mail) use (&$token): bool {
+        Mail::assertQueued(EmailVerificationMailable::class, function (EmailVerificationMailable $mail) use (&$token): bool {
             parse_str((string) parse_url($mail->verificationUrl, PHP_URL_QUERY), $query);
             $token = (string) ($query['token'] ?? '');
 
@@ -184,7 +184,8 @@ class EmailVerificationFlowTest extends TestCase
             ->assertOk()
             ->assertViewIs('email-verification.resend-sent');
 
-        Mail::assertSent(EmailVerificationMailable::class, 2);
+        Mail::assertQueued(EmailVerificationMailable::class, 2);
+        $this->assertSame(2, $this->workQueuedMailables(EmailVerificationMailable::class));
 
         $requests = EmailVerificationRequest::query()
             ->where('user_id', $user->getKey())
@@ -195,7 +196,7 @@ class EmailVerificationFlowTest extends TestCase
         $this->assertCount(2, $requests);
         $this->assertSame(EmailVerificationRequest::STATE_INVALIDATED, $requests->first()->state);
         $this->assertSame(EmailVerificationRequest::STATE_ISSUED, $requests->last()->state);
-        $this->assertSame($deliveryCountBefore + 1, NotificationDelivery::query()->count());
+        $this->assertSame($deliveryCountBefore + 2, NotificationDelivery::query()->count());
         $this->assertSame('invited', $user->refresh()->account_status);
     }
 
@@ -214,7 +215,7 @@ class EmailVerificationFlowTest extends TestCase
                 ->assertViewIs('email-verification.resend-sent');
         }
 
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
         $this->assertSame(0, NotificationDelivery::query()->count());
         $this->assertSame(0, EmailVerificationRequest::query()->count());
     }

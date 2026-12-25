@@ -25,6 +25,7 @@
 /storage/pail
 /vendor
 /practice
+/docker/redis/data
 /docs
 Homestead.json
 Homestead.yaml

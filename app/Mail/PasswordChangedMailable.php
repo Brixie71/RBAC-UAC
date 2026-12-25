@@ -2,7 +2,9 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\RecordsNotificationDelivery;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
@@ -11,9 +13,9 @@ use Illuminate\Queue\SerializesModels;
  *
  * The message never contains the new password or any other credential.
  */
-class PasswordChangedMailable extends Mailable
+class PasswordChangedMailable extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RecordsNotificationDelivery, SerializesModels;
 
     public function __construct(
         public readonly string $accountEmail,

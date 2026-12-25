@@ -2,7 +2,10 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\RecordsNotificationDelivery;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
@@ -12,9 +15,9 @@ use Illuminate\Queue\SerializesModels;
  * Raw tokens and recovery codes only ever travel inside this email; they
  * are never persisted, logged, or audited.
  */
-class InvitationLinkMailable extends Mailable
+class InvitationLinkMailable extends Mailable implements ShouldBeEncrypted, ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, RecordsNotificationDelivery, SerializesModels;
 
     /**
      * Create a new message.

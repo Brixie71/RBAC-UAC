@@ -144,7 +144,7 @@ class ProfileTest extends TestCase
         $this->assertDatabaseCount('email_verification_requests', 0);
         $this->assertDatabaseCount('audit_logs', 0);
         $this->assertDatabaseCount('notification_deliveries', 0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_email_change_request_validates_password_and_available_unique_email(): void
@@ -202,7 +202,7 @@ class ProfileTest extends TestCase
         ]);
         $this->assertDatabaseCount('email_verification_requests', 0);
         $this->assertDatabaseCount('audit_logs', 0);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_email_change_request_reserves_pending_issues_token_sends_email_and_audits(): void
@@ -246,9 +246,11 @@ class ProfileTest extends TestCase
         $this->assertSame([], $audit->old_values);
         $this->assertSame(['pending_email' => 'new.address@example.com'], $audit->new_values);
 
-        $mailable = Mail::sent(EmailChangeVerificationMailable::class)->sole();
+        $mailable = Mail::queued(EmailChangeVerificationMailable::class)->sole();
         $this->assertTrue($mailable->hasTo('new.address@example.com'));
         $rawToken = basename((string) parse_url($mailable->verificationUrl, PHP_URL_PATH));
+
+        $this->assertSame(1, $this->workQueuedMailables(EmailChangeVerificationMailable::class));
 
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $user->getKey(),
@@ -433,7 +435,7 @@ class ProfileTest extends TestCase
         $this->assertNull($audit->description);
 
         $this->assertSame($user->email, $user->refresh()->email);
-        Mail::assertNotSent(EmailChangeCancelledMailable::class);
+        Mail::assertNotQueued(EmailChangeCancelledMailable::class);
         $this->assertSame(0, NotificationDelivery::query()
             ->where('notification_type', 'email_change_cancelled')
             ->count());
@@ -476,7 +478,7 @@ class ProfileTest extends TestCase
             'status' => UserEmailAddress::STATUS_PENDING,
         ]);
         $this->assertDatabaseMissing('audit_logs', ['action' => 'user.email.change_cancelled_by_admin']);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_permitted_admin_can_cancel_pending_change_and_notifies_current_address(): void
@@ -508,16 +510,17 @@ class ProfileTest extends TestCase
         $this->assertSame(['cancelled_email' => 'pending-address@example.com'], $audit->new_values);
         $this->assertSame($reason, $audit->description);
 
+        Mail::assertQueued(
+            EmailChangeCancelledMailable::class,
+            fn (EmailChangeCancelledMailable $mail): bool => $mail->hasTo($target->email),
+        );
+        $this->assertSame(1, $this->workQueuedMailables(EmailChangeCancelledMailable::class));
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $target->getKey(),
             'recipient_email' => $target->email,
             'notification_type' => 'email_change_cancelled',
             'status' => NotificationDelivery::STATUS_DELIVERED,
         ]);
-        Mail::assertSent(
-            EmailChangeCancelledMailable::class,
-            fn (EmailChangeCancelledMailable $mail): bool => $mail->hasTo($target->email),
-        );
         $this->assertSame($target->email, $target->refresh()->email);
     }
 
@@ -556,19 +559,23 @@ class ProfileTest extends TestCase
             'user_id' => $adminTarget->getKey(),
             'status' => UserEmailAddress::STATUS_PENDING,
         ]);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_admin_cancel_mail_failure_keeps_cancellation_and_records_failed_delivery(): void
     {
+        Mail::fake();
+
         $actor = $this->makeUser(['UserEmailChange.php' => Allow::EDIT->value]);
         $target = $this->targetWithPendingChange();
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
-
         app(CancelEmailChangeAction::class)->execute($actor, $target, null, 'Suspicious change request.');
+
+        Mail::assertQueued(EmailChangeCancelledMailable::class);
+        $this->assertSame(1, $this->failQueuedMailables(
+            EmailChangeCancelledMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        ));
 
         $this->assertDatabaseMissing('user_email_addresses', [
             'user_id' => $target->getKey(),
@@ -608,7 +615,7 @@ class ProfileTest extends TestCase
         }
 
         $this->assertDatabaseMissing('audit_logs', ['action' => 'user.email.change_cancelled_by_admin']);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     private function enableEmailVerification(): void

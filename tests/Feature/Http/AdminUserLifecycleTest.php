@@ -185,6 +185,8 @@ class AdminUserLifecycleTest extends TestCase
         $target->refresh();
         $this->assertTrue((bool) $target->password_reset_required);
         $this->assertTrue(Hash::check('Original#Password1', $target->password));
+        Mail::assertQueued(PasswordResetMailable::class);
+        $this->assertSame(1, $this->workQueuedMailables(PasswordResetMailable::class));
         $this->assertDatabaseHas('password_reset_requests', [
             'user_id' => $target->getKey(),
             'state' => PasswordResetRequest::STATE_ISSUED,
@@ -199,7 +201,7 @@ class AdminUserLifecycleTest extends TestCase
             'notification_type' => 'forced_password_reset',
             'status' => NotificationDelivery::STATUS_DELIVERED,
         ]);
-        Mail::assertSent(PasswordResetMailable::class);
+        Mail::assertQueued(PasswordResetMailable::class);
 
         $this->actingAs($actor)
             ->from(route('edit.users', $target))
@@ -295,7 +297,7 @@ class AdminUserLifecycleTest extends TestCase
             'id' => $pending->getKey(),
             'status' => UserEmailAddress::STATUS_PENDING,
         ]);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_non_admin_cannot_target_administrator_but_can_target_ordinary_user(): void
@@ -471,10 +473,11 @@ class AdminUserLifecycleTest extends TestCase
         $this->assertSame('Security concern.', $audit->description);
         $this->assertSame(['cancelled_email' => 'new.address@example.net'], $audit->new_values);
 
-        Mail::assertSent(
+        Mail::assertQueued(
             EmailChangeCancelledMailable::class,
             fn (EmailChangeCancelledMailable $mail): bool => $mail->hasTo('current.address@example.net'),
         );
+        $this->assertSame(1, $this->workQueuedMailables(EmailChangeCancelledMailable::class));
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $target->getKey(),
             'recipient_email' => 'current.address@example.net',
@@ -485,6 +488,8 @@ class AdminUserLifecycleTest extends TestCase
 
     public function test_cancel_email_change_mail_failure_keeps_cancellation_and_records_failed_delivery(): void
     {
+        Mail::fake();
+
         $actor = $this->makeUser(['UserEmailChange.php' => Allow::EDIT->value]);
         $target = User::factory()->create(['email' => 'failure.current@example.net']);
 
@@ -495,16 +500,18 @@ class AdminUserLifecycleTest extends TestCase
             'verified_at' => null,
         ]);
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
-
         $this->actingAs($actor)
             ->post(route('update.UserEmailChange.php', $target), [
                 'reason' => 'Suspicious request.',
             ])
             ->assertRedirect(route('edit.users', $target))
             ->assertSessionHas('status');
+
+        Mail::assertQueued(EmailChangeCancelledMailable::class);
+        $this->assertSame(1, $this->failQueuedMailables(
+            EmailChangeCancelledMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        ));
 
         $this->assertDatabaseMissing('user_email_addresses', ['id' => $pending->getKey()]);
         $this->assertDatabaseHas('notification_deliveries', [
@@ -551,7 +558,7 @@ class AdminUserLifecycleTest extends TestCase
             'id' => $pending->getKey(),
             'status' => UserEmailAddress::STATUS_PENDING,
         ]);
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_edit_screen_shows_admin_password_and_email_change_controls_when_enabled(): void

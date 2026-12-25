@@ -72,21 +72,23 @@ class AnnouncementControllerTest extends TestCase
             ->assertRedirect(route('add.Notifications.php'))
             ->assertSessionHas('status');
 
-        Mail::assertSent(SystemAnnouncementMailable::class, 2);
-        Mail::assertSent(
+        Mail::assertQueued(SystemAnnouncementMailable::class, 2);
+        Mail::assertQueued(
             SystemAnnouncementMailable::class,
             fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($first->email)
                 && $mail->announcementSubject === 'Saturday maintenance'
                 && str_contains($mail->render(), 'UAC is read-only from 22:00 to 23:00.'),
         );
-        Mail::assertSent(
+        Mail::assertQueued(
             SystemAnnouncementMailable::class,
             fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($second->email),
         );
-        Mail::assertNotSent(
+        Mail::assertNotQueued(
             SystemAnnouncementMailable::class,
             fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($this->admin->email),
         );
+
+        $this->assertSame(2, $this->workQueuedMailables(SystemAnnouncementMailable::class));
 
         $this->assertSame(
             2,
@@ -123,6 +125,8 @@ class AnnouncementControllerTest extends TestCase
         $this->assertSame('Saturday maintenance', $entry->new_values['subject']);
         $this->assertSame('all', $entry->new_values['recipient_mode']);
         $this->assertSame(2, $entry->new_values['recipients']);
+        $this->assertSame(2, $entry->new_values['queued']);
+        $this->assertSame(0, $entry->new_values['suppressed']);
         $this->assertArrayNotHasKey('body', $entry->new_values);
     }
 
@@ -141,16 +145,18 @@ class AnnouncementControllerTest extends TestCase
             ->assertRedirect(route('add.Notifications.php'))
             ->assertSessionHas('status');
 
-        Mail::assertSent(SystemAnnouncementMailable::class, 1);
-        Mail::assertSent(
+        Mail::assertQueued(SystemAnnouncementMailable::class, 1);
+        Mail::assertQueued(
             SystemAnnouncementMailable::class,
             fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($selected->email),
         );
-        Mail::assertNotSent(
+        Mail::assertNotQueued(
             SystemAnnouncementMailable::class,
             fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($unselected->email)
                 || $mail->hasTo($this->admin->email),
         );
+
+        $this->assertSame(1, $this->workQueuedMailables(SystemAnnouncementMailable::class));
 
         $this->assertDatabaseHas('user_notifications', [
             'user_id' => $selected->getKey(),
@@ -165,6 +171,7 @@ class AnnouncementControllerTest extends TestCase
         $entry = AuditLog::query()->where('action', 'announcement.sent')->sole();
         $this->assertSame('selected', $entry->new_values['recipient_mode']);
         $this->assertSame(1, $entry->new_values['recipients']);
+        $this->assertSame(1, $entry->new_values['queued']);
     }
 
     public function test_selected_mode_requires_a_recipient_other_than_the_sender(): void
@@ -187,7 +194,7 @@ class AnnouncementControllerTest extends TestCase
             ])
             ->assertSessionHasErrors('recipient_ids');
 
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_a_recipient_who_disabled_announcements_is_suppressed_not_emailed(): void
@@ -206,8 +213,8 @@ class AnnouncementControllerTest extends TestCase
             ])
             ->assertRedirect(route('add.Notifications.php'));
 
-        Mail::assertNothingSent();
-        Mail::assertNotSent(
+        Mail::assertNothingOutgoing();
+        Mail::assertNotQueued(
             SystemAnnouncementMailable::class,
             fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($optedOut->email)
                 || $mail->hasTo($this->admin->email),
@@ -235,10 +242,6 @@ class AnnouncementControllerTest extends TestCase
     {
         $recipient = User::factory()->create();
 
-        Mail::shouldReceive('to')
-            ->once()
-            ->andThrow(new RuntimeException('Mail transport is unavailable.'));
-
         $this->actingAs($this->admin)
             ->post(route('create.Notifications.php'), [
                 'subject' => 'Release v2',
@@ -247,6 +250,12 @@ class AnnouncementControllerTest extends TestCase
             ->assertRedirect(route('add.Notifications.php'))
             ->assertSessionHas('status');
 
+        Mail::assertQueued(SystemAnnouncementMailable::class);
+        $this->assertSame(1, $this->failQueuedMailables(
+            SystemAnnouncementMailable::class,
+            new RuntimeException('Mail transport is unavailable.'),
+        ));
+
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $recipient->getKey(),
             'notification_type' => 'system_announcement',
@@ -254,6 +263,10 @@ class AnnouncementControllerTest extends TestCase
             'failure_code' => 'delivery_failed',
         ]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'announcement.sent']);
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $recipient->getKey(),
+            'title' => 'Release v2',
+        ]);
     }
 
     public function test_subject_and_body_are_required(): void
@@ -262,7 +275,7 @@ class AnnouncementControllerTest extends TestCase
             ->post(route('create.Notifications.php'), ['subject' => '', 'body' => ''])
             ->assertSessionHasErrors(['subject', 'body']);
 
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_recent_announcement_deliveries_are_listed(): void
