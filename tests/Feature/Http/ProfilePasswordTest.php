@@ -144,6 +144,38 @@ class ProfilePasswordTest extends TestCase
         $this->assertSame(1, UserNotification::query()->where('user_id', $user->getKey())->count());
     }
 
+    public function test_password_update_keeps_current_signed_in_session(): void
+    {
+        Mail::fake();
+        $this->enableEmailVerification();
+
+        $user = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Old-Password#1'],
+        );
+
+        $login = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'Old-Password#1',
+        ])->assertRedirect(route('view.Home.php'));
+        $cookie = $login->getCookie(config('session.cookie'));
+        $this->assertNotNull($cookie);
+
+        $this->withCookie(config('session.cookie'), $cookie->getValue())
+            ->patch(route('profile.password.update'), [
+                'current_password' => 'Old-Password#1',
+                'password' => 'N3w-Password#2026',
+                'password_confirmation' => 'N3w-Password#2026',
+            ])
+            ->assertRedirect(route('profile'))
+            ->assertSessionHas('status')
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('profile'))->assertOk();
+        $this->assertAuthenticatedAs($user);
+        $this->assertTrue(Hash::check('N3w-Password#2026', $user->refresh()->password));
+    }
+
     public function test_password_update_validates_current_password_policy_and_confirmation(): void
     {
         Mail::fake();

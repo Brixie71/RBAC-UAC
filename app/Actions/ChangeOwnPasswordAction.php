@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Auth\PasswordPolicy;
+use App\Services\Authorization\ForceLogout;
 use App\Services\Notifications\AccountSecurityNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -19,16 +20,17 @@ use Illuminate\Validation\ValidationException;
  * plaintext. The change is audited as `user.password.changed` with no
  * password material of any kind.
  *
- * The current session stays signed in while every other database session
- * belonging to the account is ended. Existing OAuth tokens are intentionally
- * left untouched. After the transaction commits, the mandatory security
- * notice is sent; a delivery failure never rolls back the change.
+ * The current session stays signed in while every other session belonging
+ * to the account is revoked. Existing OAuth tokens are intentionally left
+ * untouched. After the transaction commits, the mandatory security notice is
+ * sent; a delivery failure never rolls back the change.
  */
 class ChangeOwnPasswordAction
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
         private readonly AccountSecurityNotificationService $securityNotifications,
+        private readonly ForceLogout $forceLogout,
     ) {}
 
     /**
@@ -73,11 +75,11 @@ class ChangeOwnPasswordAction
                 'Self-service password change.',
             );
 
-            DB::connection(config('session.connection'))
-                ->table(config('session.table'))
-                ->where('user_id', $user->getKey())
-                ->where('id', '!=', $currentSessionId)
-                ->delete();
+            $this->forceLogout->revokeOthers(
+                $user,
+                $currentSessionId,
+                ForceLogout::REASON_OWN_PASSWORD_CHANGED,
+            );
         });
 
         $this->securityNotifications->sendPasswordChanged($user);

@@ -7,7 +7,6 @@
   "7": "UserControllerTest",
   "9": "AnnouncementControllerTest",
   "10": "PermissionResolverTest",
-  "11": "AccessServiceTest",
   "12": "AuditLogControllerTest",
   "14": "NotificationModelsTest",
   "15": "PermissionMiddlewareTest",

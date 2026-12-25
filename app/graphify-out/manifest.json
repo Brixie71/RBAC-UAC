@@ -12,9 +12,9 @@
     "semantic_hash": "1e6ee7f082bf56e50ac99f6563f67104"
   },
   "Http/Controllers/Auth/LoginController.php": {
-    "mtime": 1797640666.2247107,
-    "seen": 1797640902.8940496,
-    "ast_hash": "b4fa71bc04392b1aa734c7e912bf7dad",
+    "mtime": 1798178188.665336,
+    "seen": 1798178620.3277454,
+    "ast_hash": "87679bc91827a28a767d3fe6804177fe",
     "semantic_hash": ""
   },
   "Http/Controllers/Auth/TwoFactorChallengeController.php": {
@@ -78,10 +78,10 @@
     "semantic_hash": ""
   },
   "Http/Middleware/EnsureSessionNotRevoked.php": {
-    "mtime": 1797419169.7965744,
-    "seen": 1797587677.34755,
-    "ast_hash": "6ce13630ef56dd5d4a83f1c08627a552",
-    "semantic_hash": "6ce13630ef56dd5d4a83f1c08627a552"
+    "mtime": 1798178188.5363152,
+    "seen": 1798178620.3277454,
+    "ast_hash": "87d54ad043330069c5a6895de6a86dc8",
+    "semantic_hash": ""
   },
   "Http/Middleware/PermissionMiddleware.php": {
     "mtime": 1797419169.7965744,
@@ -198,10 +198,10 @@
     "semantic_hash": ""
   },
   "Services/Auth/PendingTwoFactorLogin.php": {
-    "mtime": 1797428507.7167213,
-    "seen": 1797587677.34755,
-    "ast_hash": "cfd558ffb769cd503f3bb61b38a13775",
-    "semantic_hash": "cfd558ffb769cd503f3bb61b38a13775"
+    "mtime": 1798178188.588326,
+    "seen": 1798178620.3277454,
+    "ast_hash": "8b99dfdf6de8ca9258ad6d59ccfd3ce0",
+    "semantic_hash": ""
   },
   "Services/Auth/TwoFactorAuthenticator.php": {
     "mtime": 1797421261.93615,
@@ -240,10 +240,10 @@
     "semantic_hash": "3d46f6e057fd9cf620ca7a730a5b33c7"
   },
   "Services/Authorization/ForceLogout.php": {
-    "mtime": 1797419029.2920275,
-    "seen": 1797587677.34755,
-    "ast_hash": "b0c3d1f6ee06a9cd6b3992c1759dd980",
-    "semantic_hash": "b0c3d1f6ee06a9cd6b3992c1759dd980"
+    "mtime": 1798153855.75767,
+    "seen": 1798178620.3277454,
+    "ast_hash": "4637666b42828bc17dba6664c8d1a6a3",
+    "semantic_hash": ""
   },
   "Services/Authorization/PermissionResolver.php": {
     "mtime": 1797419077.9322577,
@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "Actions/ChangeOwnPasswordAction.php": {
-    "mtime": 1797640844.9302497,
-    "seen": 1797640902.8940496,
-    "ast_hash": "b120903c2d02b81c341de116880c50e0",
+    "mtime": 1798178327.9604168,
+    "seen": 1798178620.3277454,
+    "ast_hash": "fe9278511e1d070be763002b1d89939b",
     "semantic_hash": ""
   },
   "Actions/CompleteAccountActivationAction.php": {
@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "Actions/ForceUserPasswordResetAction.php": {
-    "mtime": 1797640878.1497457,
-    "seen": 1797640902.8940496,
-    "ast_hash": "2ab68a59b318bd902d9fcc78eb061067",
+    "mtime": 1798178327.9475107,
+    "seen": 1798178620.3277454,
+    "ast_hash": "026a2d73095e66f8111d34e2a8198c5f",
     "semantic_hash": ""
   },
   "Actions/IssueUserInvitationAction.php": {
@@ -366,9 +366,9 @@
     "semantic_hash": ""
   },
   "Actions/SetUserPasswordAction.php": {
-    "mtime": 1797640844.929248,
-    "seen": 1797640902.8940496,
-    "ast_hash": "02331b7fe65b288ee10f25bbbc99a655",
+    "mtime": 1798178327.9784126,
+    "seen": 1798178620.3277454,
+    "ast_hash": "69248f9dcc21f6c678ed278d2ce2660a",
     "semantic_hash": ""
   },
   "Http/Controllers/Auth/EmailVerificationController.php": {
@@ -831,6 +831,12 @@
     "mtime": 1797818430.394901,
     "seen": 1797819031.733354,
     "ast_hash": "bf2f7b299b75bdbaf098fea9b81a0ee1",
+    "semantic_hash": ""
+  },
+  "Models/UserSessionRevocation.php": {
+    "mtime": 1798153855.7436419,
+    "seen": 1798178620.3277454,
+    "ast_hash": "eaed9ecf67d1acbec45735c4a910ff7d",
     "semantic_hash": ""
   }
 }

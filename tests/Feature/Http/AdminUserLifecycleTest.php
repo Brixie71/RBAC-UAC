@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Http;
 
+use App\Actions\ForceUserPasswordResetAction;
+use App\Actions\SetUserPasswordAction;
 use App\Mail\EmailChangeCancelledMailable;
 use App\Mail\PasswordResetMailable;
 use App\Models\AuditLog;
@@ -18,7 +20,6 @@ use App\Services\Authorization\Allow;
 use App\Services\Settings\EmailVerificationLimitSettings;
 use Database\Seeders\UacFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
@@ -90,7 +91,7 @@ class AdminUserLifecycleTest extends TestCase
         $this->assertTrue(Hash::check('Invited#Password1', $invited->refresh()->password));
     }
 
-    public function test_admin_set_password_updates_hash_audits_and_revokes_target_sessions_without_password_changed(): void
+    public function test_admin_set_password_updates_hash_and_audits_without_password_changed_notice(): void
     {
         Mail::fake();
 
@@ -99,9 +100,6 @@ class AdminUserLifecycleTest extends TestCase
             ['password' => 'Actor#Password1'],
         );
         $target = User::factory()->create(['password' => 'Original#Password1']);
-
-        $this->insertSession('target-set-session', $target);
-        $this->insertSession('actor-set-session', $actor);
 
         $this->actingAs($actor)
             ->post(route('update.UserPasswords.php', $target), [
@@ -114,8 +112,6 @@ class AdminUserLifecycleTest extends TestCase
             ->assertSessionHas('status', 'The password was updated. The user must sign in with the new password.');
 
         $this->assertTrue(Hash::check('N3w-Password#2026', $target->refresh()->password));
-        $this->assertDatabaseMissing(config('session.table'), ['id' => 'target-set-session']);
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'actor-set-session']);
 
         $audit = AuditLog::query()->where('action', 'user.password.set')->sole();
         $this->assertSame($actor->getKey(), $audit->user_id);
@@ -129,14 +125,53 @@ class AdminUserLifecycleTest extends TestCase
         ]);
     }
 
+    public function test_admin_set_password_ends_the_targets_signed_in_session(): void
+    {
+        $actor = $this->makeUser(
+            ['UserPasswords.php' => Allow::EDIT->value],
+            ['password' => 'Actor#Password1'],
+        );
+        $target = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Original#Password1'],
+        );
+
+        $this->login($target, 'Original#Password1');
+
+        app(SetUserPasswordAction::class)->execute(
+            $actor,
+            $target,
+            'Actor#Password1',
+            'N3w-Password#2026',
+        );
+
+        $this->get(route('view.Home.php'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Your session has ended. Please sign in again.');
+        $this->assertGuest();
+
+        $this->from(route('login'))
+            ->post(route('login.store'), [
+                'email' => $target->email,
+                'password' => 'Original#Password1',
+            ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->post(route('login.store'), [
+            'email' => $target->email,
+            'password' => 'N3w-Password#2026',
+        ])->assertRedirect(route('view.Home.php'));
+        $this->assertAuthenticatedAs($target);
+    }
+
     public function test_admin_force_reset_sets_flag_audits_revokes_sessions_emails_and_honours_cooldown(): void
     {
         Mail::fake();
 
         $actor = $this->makeUser(['UserPasswords.php' => Allow::EDIT->value]);
         $target = User::factory()->create(['password' => 'Original#Password1']);
-
-        $this->insertSession('target-reset-session', $target);
 
         $this->actingAs($actor)
             ->from(route('edit.users', $target))
@@ -150,7 +185,6 @@ class AdminUserLifecycleTest extends TestCase
         $target->refresh();
         $this->assertTrue((bool) $target->password_reset_required);
         $this->assertTrue(Hash::check('Original#Password1', $target->password));
-        $this->assertDatabaseMissing(config('session.table'), ['id' => 'target-reset-session']);
         $this->assertDatabaseHas('password_reset_requests', [
             'user_id' => $target->getKey(),
             'state' => PasswordResetRequest::STATE_ISSUED,
@@ -177,6 +211,38 @@ class AdminUserLifecycleTest extends TestCase
             ->assertSessionHasErrors(['force_reset']);
 
         $this->assertSame(1, PasswordResetRequest::query()->where('user_id', $target->getKey())->count());
+    }
+
+    public function test_admin_force_reset_ends_targets_signed_in_session_and_blocks_sign_in(): void
+    {
+        Mail::fake();
+
+        $actor = $this->makeUser(['UserPasswords.php' => Allow::EDIT->value]);
+        $target = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Original#Password1'],
+        );
+
+        $this->login($target, 'Original#Password1');
+
+        app(ForceUserPasswordResetAction::class)->execute($actor, $target);
+
+        $this->get(route('view.Home.php'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Your session has ended. Please sign in again.');
+        $this->assertGuest();
+
+        $this->from(route('login'))
+            ->post(route('login.store'), [
+                'email' => $target->email,
+                'password' => 'Original#Password1',
+            ])
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('email');
+
+        $message = (string) session('errors')->first('email');
+        $this->assertStringContainsString('must be reset before signing in', $message);
+        $this->assertGuest();
     }
 
     public function test_self_target_password_and_email_change_endpoints_are_forbidden_with_no_change(): void
@@ -527,16 +593,17 @@ class AdminUserLifecycleTest extends TestCase
         );
     }
 
-    private function insertSession(string $id, User $user): void
+    private function login(User $user, string $password): void
     {
-        DB::table(config('session.table'))->insert([
-            'id' => $id,
-            'user_id' => $user->getKey(),
-            'ip_address' => '127.0.0.1',
-            'user_agent' => 'test',
-            'payload' => '',
-            'last_activity' => now()->timestamp,
-        ]);
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => $password,
+        ])->assertRedirect(route('view.Home.php'));
+
+        $cookie = $response->getCookie(config('session.cookie'));
+        $this->assertNotNull($cookie);
+
+        $this->withCookie(config('session.cookie'), $cookie->getValue());
     }
 
     private function makeAdmin(array $attributes = []): User

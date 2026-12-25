@@ -1,15 +1,15 @@
 {
   "Feature/Auth/AuthenticationTest.php": {
-    "mtime": 1797428507.7347217,
-    "seen": 1797587903.2869718,
-    "ast_hash": "dad8a4b120c0e19a3d10d606c99f4477",
-    "semantic_hash": "dad8a4b120c0e19a3d10d606c99f4477"
+    "mtime": 1798178289.4445517,
+    "seen": 1798178619.821094,
+    "ast_hash": "2edc99cd7be319c4f6bddcdc50819d77",
+    "semantic_hash": ""
   },
   "Feature/Auth/TwoFactorLoginTest.php": {
-    "mtime": 1797428507.717721,
-    "seen": 1797587903.2869718,
-    "ast_hash": "3ebea453bedde1b0cc013c9ace6c4c3f",
-    "semantic_hash": "3ebea453bedde1b0cc013c9ace6c4c3f"
+    "mtime": 1798178527.1609824,
+    "seen": 1798178619.821094,
+    "ast_hash": "94f0971dd038df0f2d80e77f9de64c03",
+    "semantic_hash": ""
   },
   "Feature/ExampleTest.php": {
     "mtime": 1797419264.3633292,
@@ -54,10 +54,10 @@
     "semantic_hash": "6b53c372221b4e8a93fd3750c62893b1"
   },
   "Feature/Http/PermissionMiddlewareTest.php": {
-    "mtime": 1797419312.6666298,
-    "seen": 1797587903.2869718,
-    "ast_hash": "6d4197dfba61931356441355e7a644d6",
-    "semantic_hash": "6d4197dfba61931356441355e7a644d6"
+    "mtime": 1798178302.148051,
+    "seen": 1798178619.821094,
+    "ast_hash": "7a7d9919fbc37120d5ccc2f66dfbc0fa",
+    "semantic_hash": ""
   },
   "Feature/Http/UserControllerTest.php": {
     "mtime": 1797518075.1035702,
@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "Feature/Actions/PasswordActionsTest.php": {
-    "mtime": 1797640878.4802127,
-    "seen": 1797640908.5103478,
-    "ast_hash": "bb4043eaddc7c117816744cd241742db",
+    "mtime": 1798178424.0993595,
+    "seen": 1798178619.821094,
+    "ast_hash": "b256f6881e33fb4af231215c1d5eaf25",
     "semantic_hash": ""
   },
   "Feature/Auth/AccountLoginGatingTest.php": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "Feature/Http/ProfilePasswordTest.php": {
-    "mtime": 1797640823.560561,
-    "seen": 1797640908.5103478,
-    "ast_hash": "2049289a27b7f5e4da2aeff1d0f12691",
+    "mtime": 1798178470.9685183,
+    "seen": 1798178619.821094,
+    "ast_hash": "a2f24bd7afef3df40e1aca63ee141efd",
     "semantic_hash": ""
   },
   "Feature/Services/Auth/AuthPrimitivesTest.php": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "Feature/Http/AdminUserLifecycleTest.php": {
-    "mtime": 1797641510.293397,
-    "seen": 1797641589.4149237,
-    "ast_hash": "d8ed8b12bdf9e53f3520d9e9a1192fb7",
+    "mtime": 1798178456.3777127,
+    "seen": 1798178619.821094,
+    "ast_hash": "94b0bfbf56452f7d6984877ad980ac72",
     "semantic_hash": ""
   },
   "Feature/Services/Users/UserLifecycleAuthorizerTest.php": {
@@ -345,6 +345,12 @@
     "mtime": 1798076060.2303817,
     "seen": 1798076125.0767052,
     "ast_hash": "208901fd8bb3b98ddf24e378ee990483",
+    "semantic_hash": ""
+  },
+  "Feature/Services/Authorization/ForceLogoutTest.php": {
+    "mtime": 1798178112.0364616,
+    "seen": 1798178619.821094,
+    "ast_hash": "f937e3642442afb1f93901cc5fee461d",
     "semantic_hash": ""
   }
 }

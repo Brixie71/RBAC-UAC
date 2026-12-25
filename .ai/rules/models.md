@@ -17,6 +17,7 @@ The approved UAC domain includes these models:
 - UserRole (`user_roles`, PK `role_id`)
 - UserRoleAssignment (`user_role_assignments`, PK `user_id`, non-incrementing)
 - UserTwoFactorAuthentication (`user_two_factor_authentications`, PK `user_id`, non-incrementing)
+- UserSessionRevocation (`user_session_revocations`, PK `user_id`, non-incrementing)
 - NotificationDelivery (`notification_deliveries`)
 - NotificationDeliveryRetry (`notification_delivery_retries`)
 - UserNotificationPreference (`user_notification_preferences`)
@@ -61,6 +62,7 @@ Do not introduce additional authorization, notification, or account-lifecycle mo
 - `users` carries the approved lifecycle columns: nullable `name`, `account_status` (default `invited`; existing rows backfilled to `active`), `password_reset_required` (boolean, default false), nullable `added_by` self-FK (`nullOnDelete`, backfilled from the latest invitation `created_by`), plus `email_verified_at`. Lifecycle columns are written through actions/services (`forceFill`/explicit writes), never from arbitrary request input. Do not add a `user_levels` CSV column, role column, 2FA columns, or other unapproved profile columns.
 - `User` relationships: `addedBy()`, `levelAssignments()`, `levels()`, `roleAssignment()`, `twoFactorAuthentication()`, `userNotifications()`, `notificationDeliveries()`, `notificationPreference()`, `invitations()`, `emailAddresses()`, `emailVerificationRequests()`, `passwordResetRequests()`, and `preference()`.
 - `UserTwoFactorAuthentication` sets `$table = 'user_two_factor_authentications'`, non-incrementing key `user_id`, hides `secret` and `recovery_codes`, casts `secret` as `encrypted`, `recovery_codes` as `encrypted:array`, `confirmed_at` as datetime, and belongs to `User`. Do not expose or log decrypted secrets or plaintext recovery codes.
+- `UserSessionRevocation` sets `$table = 'user_session_revocations'`, non-incrementing key `user_id`, fillable `user_id`/`epoch`/`exempt_session_id`/`reason`, casts `epoch` as integer, and belongs to `User`. Revocation writes go only through `ForceLogout`; missing rows mean epoch 0.
 
 ## Mass assignment and relationship conventions
 - UAC models declare `$table`, `$primaryKey`, `$fillable`, and `casts()` explicitly; keep attributes out of `$fillable` unless application writes intentionally assign them. Never use `Model::unguard()` or global mass-assignment disabling.

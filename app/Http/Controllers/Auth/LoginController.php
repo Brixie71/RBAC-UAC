@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Auth\PendingTwoFactorLogin;
 use App\Services\Auth\TwoFactorService;
 use App\Services\Authorization\Allow;
+use App\Services\Authorization\ForceLogout;
 use App\Services\Authorization\PermissionResolver;
 use App\Services\Settings\EmailVerificationGate;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,7 @@ class LoginController extends Controller
         private readonly TwoFactorService $twoFactor,
         private readonly PendingTwoFactorLogin $pending,
         private readonly EmailVerificationGate $emailVerification,
+        private readonly ForceLogout $forceLogout,
     ) {}
 
     public function create(): View|RedirectResponse
@@ -76,6 +78,7 @@ class LoginController extends Controller
             Auth::login($user, $remember);
             $request->session()->regenerate();
             $request->session()->put('auth_established_at', microtime(true));
+            $this->forceLogout->stampSession($user, $request->session());
             $this->logAuthEvent($user, 'auth.login', 'Signed in');
 
             return redirect()->intended(route('view.Home.php'));
@@ -96,6 +99,7 @@ class LoginController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $request->session()->put('auth_established_at', microtime(true));
+        $this->forceLogout->stampSession($user, $request->session());
         $this->logAuthEvent($user, 'auth.login', 'Signed in');
 
         return redirect()->intended(route('view.Home.php'));

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Auth\PasswordResetException;
 use App\Services\Auth\PasswordResetService;
+use App\Services\Authorization\ForceLogout;
 use App\Services\Notifications\InvitationDeliveryService;
 use App\Services\Users\UserLifecycleAuthorizer;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -18,13 +19,13 @@ use Illuminate\Validation\ValidationException;
  *
  * Inside one transaction: the target is marked `password_reset_required`
  * (blocking logins until completion), a single-use time-limited reset
- * request is issued (superseding any outstanding one), the target's
- * database sessions are invalidated, and the issuance is audited. The reset
- * email sends after the commit through the immutable notification delivery
- * recorder; a transport failure is recorded as a failed delivery and never
- * rolls back the forced-reset state. The raw token is never persisted,
- * logged, or audited, and the new password is chosen later by the user,
- * never by the administrator.
+ * request is issued (superseding any outstanding one), the target's sessions
+ * are revoked, and the issuance is audited. The reset email sends after the
+ * commit through the immutable notification delivery recorder; a transport
+ * failure is recorded as a failed delivery and never rolls back the
+ * forced-reset state. The raw token is never persisted, logged, or audited,
+ * and the new password is chosen later by the user, never by the
+ * administrator.
  */
 class ForceUserPasswordResetAction
 {
@@ -33,6 +34,7 @@ class ForceUserPasswordResetAction
         private readonly PasswordResetService $passwordResetService,
         private readonly InvitationDeliveryService $deliveryService,
         private readonly AuditLogger $auditLogger,
+        private readonly ForceLogout $forceLogout,
     ) {}
 
     /**
@@ -81,10 +83,7 @@ class ForceUserPasswordResetAction
                 'Forced password reset issued.',
             );
 
-            DB::connection(config('session.connection'))
-                ->table(config('session.table'))
-                ->where('user_id', $target->getKey())
-                ->delete();
+            $this->forceLogout->revokeAll($target, ForceLogout::REASON_FORCED_RESET);
 
             return $issued['token'];
         });

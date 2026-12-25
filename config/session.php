@@ -105,6 +105,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Session Key Prefix
+    |--------------------------------------------------------------------------
+    |
+    | When using a cache-driven session driver such as Redis, this prefix keeps
+    | session keys distinct from other keys stored on the same Redis database.
+    | The database and array drivers ignore this option.
+    |
+    */
+
+    'prefix' => env('SESSION_PREFIX', 'uac-session-'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Session Sweeping Lottery
     |--------------------------------------------------------------------------
     |

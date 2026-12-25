@@ -13,21 +13,32 @@ class EnsureSessionNotRevoked
     public function __construct(private readonly ForceLogout $forceLogout) {}
 
     /**
-     * Log out a user whose access was changed after their session was created.
+     * Log out a user whose session was revoked after it was created.
      */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
 
         if ($user !== null) {
-            $establishedAt = $request->session()->get('auth_established_at');
+            if (
+                ! $request->session()->has(ForceLogout::EPOCH_SESSION_KEY)
+                && Auth::guard('web')->viaRemember()
+            ) {
+                $this->forceLogout->stampSession($user, $request->session());
+            }
 
-            if (is_numeric($establishedAt) && $this->forceLogout->isRevoked($user, (float) $establishedAt)) {
+            $reason = $this->forceLogout->revocationReason($user, $request->session());
+
+            if ($reason !== null) {
                 Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
-                return redirect()->route('login')->with('error', 'Your account access was changed by an administrator.');
+                $message = $reason === ForceLogout::REASON_ACCESS_CHANGED
+                    ? 'Your account access was changed by an administrator.'
+                    : 'Your session has ended. Please sign in again.';
+
+                return redirect()->route('login')->with('error', $message);
             }
         }
 

@@ -7,9 +7,11 @@ use App\Models\UserLevel;
 use App\Models\UserLevelAssignment;
 use App\Models\UserTwoFactorAuthentication;
 use App\Services\Auth\TwoFactorAuthenticator;
+use App\Services\Authorization\ForceLogout;
 use Database\Seeders\UacFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -126,6 +128,7 @@ class TwoFactorLoginTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull(session('auth_established_at'));
+        $this->assertSame(0, session(ForceLogout::EPOCH_SESSION_KEY));
         $this->assertNull(session('two_factor_login'));
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $user->id,
@@ -280,6 +283,7 @@ class TwoFactorLoginTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull(session('auth_established_at'));
+        $this->assertSame(0, session(ForceLogout::EPOCH_SESSION_KEY));
         $this->assertNull(session('two_factor_login'));
         $this->assertNotNull($record->fresh()->confirmed_at);
         $this->assertSame(intdiv(1111111109, 30), $record->fresh()->last_used_timestep);
@@ -325,6 +329,57 @@ class TwoFactorLoginTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull(session('two_factor_login'));
+    }
+
+    public function test_two_factor_completion_preserves_remember_flag_and_stamps_current_epoch(): void
+    {
+        $this->enableTwoFactor();
+        $this->travelTo(Carbon::createFromTimestamp(1111111109));
+        $user = $this->makeUserWithDefaultLevel();
+        $this->createConfirmedTwoFactor($user);
+
+        app(ForceLogout::class)->revokeAll($user, ForceLogout::REASON_PASSWORD_SET);
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+            'remember' => '1',
+        ])->assertRedirect(route('two-factor.challenge'));
+
+        $this->assertGuest();
+        $this->assertNull(session(ForceLogout::EPOCH_SESSION_KEY));
+
+        $response = $this->post(route('two-factor.challenge.verify'), ['code' => '081804'])
+            ->assertRedirect(route('view.Home.php'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(1, session(ForceLogout::EPOCH_SESSION_KEY));
+        $this->assertNotNull($response->getCookie(Auth::guard('web')->getRecallerName()));
+        $this->assertNull(session('two_factor_login'));
+    }
+
+    public function test_revocation_after_two_factor_completion_ends_the_session(): void
+    {
+        $this->enableTwoFactor();
+        $this->travelTo(Carbon::createFromTimestamp(1111111109));
+        $user = $this->makeUserWithDefaultLevel();
+        $this->createConfirmedTwoFactor($user);
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+        $this->post(route('two-factor.challenge.verify'), ['code' => '081804'])
+            ->assertRedirect(route('view.Home.php'));
+
+        $this->get(route('view.Home.php'))->assertOk();
+
+        app(ForceLogout::class)->revokeAll($user, ForceLogout::REASON_PASSWORD_SET);
+
+        $this->get(route('view.Home.php'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Your session has ended. Please sign in again.');
+        $this->assertGuest();
     }
 
     private function enableTwoFactor(): void

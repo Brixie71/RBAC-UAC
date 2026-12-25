@@ -4,12 +4,15 @@ namespace App\Services\Auth;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Services\Authorization\ForceLogout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class PendingTwoFactorLogin
 {
     public const SESSION_KEY = 'two_factor_login';
+
+    public function __construct(private readonly ForceLogout $forceLogout) {}
 
     public function start(Request $request, User $user, bool $remember = false): void
     {
@@ -92,6 +95,7 @@ class PendingTwoFactorLogin
         $request->session()->regenerate();
         $this->clear($request);
         $request->session()->put('auth_established_at', microtime(true));
+        $this->forceLogout->stampSession($user, $request->session());
 
         AuditLog::query()->create([
             'user_id' => $user->getKey(),

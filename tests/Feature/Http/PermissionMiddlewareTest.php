@@ -117,6 +117,8 @@ class PermissionMiddlewareTest extends TestCase
         $this->get(route('view.Home.php'))
             ->assertRedirect(route('login'))
             ->assertSessionHas('error', 'Your account access was changed by an administrator.');
+
+        $this->assertGuest();
     }
 
     /**

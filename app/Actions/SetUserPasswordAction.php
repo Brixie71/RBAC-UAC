@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Auth\PasswordPolicy;
+use App\Services\Authorization\ForceLogout;
 use App\Services\Users\UserLifecycleAuthorizer;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -17,15 +18,16 @@ use Illuminate\Validation\ValidationException;
  * The acting administrator must confirm their own current password. The new
  * password must satisfy the approved password policy and is hashed by the
  * User model's `hashed` cast; it is never logged, emailed, or audited in
- * plaintext. The target's database sessions are invalidated inside the same
- * transaction, and the change is audited as `user.password.set` with no
- * password material of any kind. No security notice is sent.
+ * plaintext. The target's sessions are revoked inside the same transaction,
+ * and the change is audited as `user.password.set` with no password material
+ * of any kind. No security notice is sent.
  */
 class SetUserPasswordAction
 {
     public function __construct(
         private readonly UserLifecycleAuthorizer $authorizer,
         private readonly AuditLogger $auditLogger,
+        private readonly ForceLogout $forceLogout,
     ) {}
 
     /**
@@ -86,10 +88,7 @@ class SetUserPasswordAction
                 'Administrative password reset.',
             );
 
-            DB::connection(config('session.connection'))
-                ->table(config('session.table'))
-                ->where('user_id', $target->getKey())
-                ->delete();
+            $this->forceLogout->revokeAll($target, ForceLogout::REASON_PASSWORD_SET);
         });
     }
 }

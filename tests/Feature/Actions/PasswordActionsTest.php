@@ -22,7 +22,6 @@ use App\Services\Authorization\Allow;
 use Database\Seeders\UacFoundationSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
@@ -47,15 +46,20 @@ class PasswordActionsTest extends TestCase
         Mail::fake();
 
         $actor = $this->makeUser(['UserPasswords.php' => Allow::EDIT->value]);
-        $target = User::factory()->create(['password' => 'Old-Password#1']);
-        $other = User::factory()->create();
+        $target = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Old-Password#1'],
+        );
 
-        $this->insertSession('target-session-one', $target);
-        $this->insertSession('target-session-two', $target);
-        $this->insertSession('actor-session', $actor);
-        $this->insertSession('other-session', $other);
+        $this->login($target, 'Old-Password#1');
+        $this->assertAuthenticatedAs($target);
 
         app(ForceUserPasswordResetAction::class)->execute($actor, $target);
+
+        $this->get(route('view.Home.php'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Your session has ended. Please sign in again.');
+        $this->assertGuest();
 
         $target->refresh();
         $this->assertTrue((bool) $target->password_reset_required);
@@ -65,11 +69,6 @@ class PasswordActionsTest extends TestCase
         $this->assertSame(PasswordResetRequest::STATE_ISSUED, $resetRequest->state);
         $this->assertSame(0, $resetRequest->failed_attempts);
         $this->assertNull($resetRequest->consumed_at);
-
-        $this->assertDatabaseMissing(config('session.table'), ['id' => 'target-session-one']);
-        $this->assertDatabaseMissing(config('session.table'), ['id' => 'target-session-two']);
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'actor-session']);
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'other-session']);
 
         $audit = AuditLog::query()->where('action', 'user.password.reset_forced')->sole();
         $this->assertSame($actor->getKey(), $audit->user_id);
@@ -100,13 +99,23 @@ class PasswordActionsTest extends TestCase
     public function test_force_reset_transport_failure_keeps_flag_and_records_failed_delivery(): void
     {
         $actor = $this->makeUser(['UserPasswords.php' => Allow::EDIT->value]);
-        $target = User::factory()->create(['password' => 'Old-Password#1']);
+        $target = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Old-Password#1'],
+        );
+
+        $this->login($target, 'Old-Password#1');
 
         Mail::shouldReceive('to')
             ->once()
             ->andThrow(new RuntimeException('Mail transport is unavailable.'));
 
         app(ForceUserPasswordResetAction::class)->execute($actor, $target);
+
+        $this->get(route('view.Home.php'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Your session has ended. Please sign in again.');
+        $this->assertGuest();
 
         $this->assertTrue((bool) $target->refresh()->password_reset_required);
         $this->assertDatabaseHas('password_reset_requests', [
@@ -285,17 +294,17 @@ class PasswordActionsTest extends TestCase
         Mail::fake();
 
         $actor = $this->makeUser(['UserPasswords.php' => Allow::EDIT->value]);
-        $target = User::factory()->create(['password' => 'Old-Password#1']);
-        $other = User::factory()->create();
+        $target = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Old-Password#1'],
+        );
         $invited = User::factory()->create([
             'password' => 'Old-Password#1',
             'account_status' => 'invited',
             'email_verified_at' => null,
         ]);
 
-        $this->insertSession('target-session', $target);
-        $this->insertSession('actor-session', $actor);
-        $this->insertSession('other-session', $other);
+        $this->login($target, 'Old-Password#1');
 
         $action = app(SetUserPasswordAction::class);
 
@@ -321,15 +330,17 @@ class PasswordActionsTest extends TestCase
         }
 
         $this->assertTrue(Hash::check('Old-Password#1', $target->refresh()->password));
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'target-session']);
-        $this->assertDatabaseCount('audit_logs', 0);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'user.password.set']);
+        $this->get(route('view.Home.php'))->assertOk();
+        $this->assertAuthenticatedAs($target);
 
         $action->execute($actor, $target, 'password', 'N3w-Password#2026');
 
         $this->assertTrue(Hash::check('N3w-Password#2026', $target->refresh()->password));
-        $this->assertDatabaseMissing(config('session.table'), ['id' => 'target-session']);
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'actor-session']);
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'other-session']);
+        $this->get(route('view.Home.php'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Your session has ended. Please sign in again.');
+        $this->assertGuest();
 
         $audit = AuditLog::query()->where('action', 'user.password.set')->sole();
         $this->assertSame($actor->getKey(), $audit->user_id);
@@ -360,24 +371,25 @@ class PasswordActionsTest extends TestCase
     {
         Mail::fake();
 
-        $user = User::factory()->create(['password' => 'Old-Password#1']);
-        $other = User::factory()->create();
+        $user = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Old-Password#1'],
+        );
 
-        $this->insertSession('current-session-id', $user);
-        $this->insertSession('other-session-id', $user);
-        $this->insertSession('unrelated-session-id', $other);
+        $this->login($user, 'Old-Password#1');
+        $currentSessionId = session()->getId();
 
         app(ChangeOwnPasswordAction::class)->execute(
             $user,
             'Old-Password#1',
             'N3w-Password#2026',
-            'current-session-id',
+            $currentSessionId,
         );
 
+        $this->get(route('view.Home.php'))->assertOk();
+        $this->assertAuthenticatedAs($user);
+
         $this->assertTrue(Hash::check('N3w-Password#2026', $user->refresh()->password));
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'current-session-id']);
-        $this->assertDatabaseMissing(config('session.table'), ['id' => 'other-session-id']);
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'unrelated-session-id']);
 
         $audit = AuditLog::query()->where('action', 'user.password.changed')->sole();
         $this->assertSame($user->getKey(), $audit->user_id);
@@ -401,6 +413,31 @@ class PasswordActionsTest extends TestCase
             'user_id' => $user->getKey(),
             'type' => 'password_changed',
         ]);
+    }
+
+    public function test_change_own_password_revokes_a_session_that_is_not_the_current_exemption(): void
+    {
+        Mail::fake();
+
+        $user = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Old-Password#1'],
+        );
+
+        $this->login($user, 'Old-Password#1');
+
+        app(ChangeOwnPasswordAction::class)->execute(
+            $user,
+            'Old-Password#1',
+            'N3w-Password#2026',
+            str_repeat('x', 40),
+        );
+
+        $this->assertTrue(Hash::check('N3w-Password#2026', $user->refresh()->password));
+        $this->get(route('view.Home.php'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error', 'Your session has ended. Please sign in again.');
+        $this->assertGuest();
     }
 
     public function test_change_own_password_rejects_wrong_current_password_and_policy_failure(): void
@@ -433,10 +470,13 @@ class PasswordActionsTest extends TestCase
 
     public function test_change_own_password_transport_failure_never_rolls_back(): void
     {
-        $user = User::factory()->create(['password' => 'Old-Password#1']);
+        $user = $this->makeUser(
+            ['Home.php' => Allow::VIEW->value],
+            ['password' => 'Old-Password#1'],
+        );
 
-        $this->insertSession('current-session-id', $user);
-        $this->insertSession('other-session-id', $user);
+        $this->login($user, 'Old-Password#1');
+        $currentSessionId = session()->getId();
 
         Mail::shouldReceive('to')
             ->once()
@@ -446,12 +486,12 @@ class PasswordActionsTest extends TestCase
             $user,
             'Old-Password#1',
             'N3w-Password#2026',
-            'current-session-id',
+            $currentSessionId,
         );
 
         $this->assertTrue(Hash::check('N3w-Password#2026', $user->refresh()->password));
-        $this->assertDatabaseHas(config('session.table'), ['id' => 'current-session-id']);
-        $this->assertDatabaseMissing(config('session.table'), ['id' => 'other-session-id']);
+        $this->get(route('view.Home.php'))->assertOk();
+        $this->assertAuthenticatedAs($user);
         $this->assertDatabaseHas('audit_logs', ['action' => 'user.password.changed']);
         $this->assertDatabaseHas('notification_deliveries', [
             'user_id' => $user->getKey(),
@@ -465,16 +505,17 @@ class PasswordActionsTest extends TestCase
         ]);
     }
 
-    private function insertSession(string $id, User $user): void
+    private function login(User $user, string $password): void
     {
-        DB::table(config('session.table'))->insert([
-            'id' => $id,
-            'user_id' => $user->getKey(),
-            'ip_address' => '127.0.0.1',
-            'user_agent' => 'test',
-            'payload' => '',
-            'last_activity' => now()->timestamp,
-        ]);
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => $password,
+        ])->assertRedirect(route('view.Home.php'));
+
+        $cookie = $response->getCookie(config('session.cookie'));
+        $this->assertNotNull($cookie);
+
+        $this->withCookie(config('session.cookie'), $cookie->getValue());
     }
 
     private function assertAuthorizationDenied(callable $callback): void
