@@ -159,7 +159,7 @@ class ProfilePasswordTest extends TestCase
         $login = $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'Old-Password#1',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
         $cookie = $login->getCookie(config('session.cookie'));
         $this->assertNotNull($cookie);
 

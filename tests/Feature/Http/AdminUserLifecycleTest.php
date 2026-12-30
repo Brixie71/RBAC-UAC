@@ -162,7 +162,7 @@ class AdminUserLifecycleTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $target->email,
             'password' => 'N3w-Password#2026',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
         $this->assertAuthenticatedAs($target);
     }
 
@@ -605,7 +605,7 @@ class AdminUserLifecycleTest extends TestCase
         $response = $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => $password,
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $cookie = $response->getCookie(config('session.cookie'));
         $this->assertNotNull($cookie);

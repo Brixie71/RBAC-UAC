@@ -53,7 +53,7 @@ class AccountLoginGatingTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull(session('auth_established_at'));

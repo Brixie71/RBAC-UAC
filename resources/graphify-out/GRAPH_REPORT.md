@@ -1,17 +1,17 @@
-# Graph Report - resources  (2026-12-24)
+# Graph Report - resources  (2026-12-26)
 
 ## Corpus Check
-- 76 files · ~38,625 words
+- 77 files · ~39,331 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
 ## Summary
-- 139 nodes · 98 edges · 69 communities (7 shown, 62 thin omitted)
+- 140 nodes · 102 edges · 69 communities (7 shown, 62 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 2 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `20c7dcaa`
+- Built from commit: `58a0542e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -49,9 +49,9 @@
 5. `updateCountdown()` - 4 edges
 6. `labelOf()` - 4 edges
 7. `positionMessage()` - 4 edges
-8. `enqueueToast()` - 3 edges
-9. `hideWarning()` - 3 edges
-10. `sendHeartbeat()` - 3 edges
+8. `partials.theme-html-attributes` - 3 edges
+9. `partials.theme-bootstrap` - 3 edges
+10. `partials.site-announcements` - 3 edges
 
 ## Surprising Connections (you probably didn't know these)
 - None detected - all connections are within the same source files.
@@ -70,7 +70,7 @@ Cohesion: 0.50
 Nodes (3): access.users._user-tree, access._matrix, layouts.app
 
 ### Community 9 - "login.blade.php"
-Cohesion: 0.53
+Cohesion: 0.57
 Nodes (4): partials.flash-toasts, partials.site-announcements, partials.theme-bootstrap, partials.theme-html-attributes
 
 ### Community 39 - "layout-guest.blade.php"
@@ -90,12 +90,12 @@ Cohesion: 0.53
 Nodes (8): announce(), dragAfterElement(), handleOf(), itemsOf(), labelOf(), positionMessage(), syncOrder(), wireItem()
 
 ## Knowledge Gaps
-- **30 isolated node(s):** `layouts.app`, `layouts.app`, `layouts.app`, `notifications._center-header`, `layouts.app` (+25 more)
+- **30 isolated node(s):** `components.notification-item`, `notifications._inbox-actions`, `layouts.app`, `notifications._center-header`, `partials.flash-toasts` (+25 more)
   These have ≤1 connection - possible missing edges. (Counts symbols only; 98 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **62 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **What connects `layouts.app`, `layouts.app`, `layouts.app` to the rest of the system?**
+- **What connects `components.notification-item`, `notifications._inbox-actions`, `layouts.app` to the rest of the system?**
   _30 weakly-connected nodes found - possible missing edges._

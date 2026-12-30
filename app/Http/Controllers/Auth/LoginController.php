@@ -7,9 +7,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Auth\PendingTwoFactorLogin;
 use App\Services\Auth\TwoFactorService;
-use App\Services\Authorization\Allow;
 use App\Services\Authorization\ForceLogout;
-use App\Services\Authorization\PermissionResolver;
 use App\Services\Settings\EmailVerificationGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +18,6 @@ use Illuminate\View\View;
 class LoginController extends Controller
 {
     public function __construct(
-        private readonly PermissionResolver $permissions,
         private readonly TwoFactorService $twoFactor,
         private readonly PendingTwoFactorLogin $pending,
         private readonly EmailVerificationGate $emailVerification,
@@ -29,10 +26,8 @@ class LoginController extends Controller
 
     public function create(): View|RedirectResponse
     {
-        $user = Auth::user();
-
-        if ($user !== null && $this->permissions->allows($user, 'Home.php', Allow::VIEW)) {
-            return redirect()->route('view.Home.php');
+        if (Auth::check()) {
+            return redirect()->route('portal.index');
         }
 
         return view('auth.login');
@@ -81,7 +76,7 @@ class LoginController extends Controller
             $this->forceLogout->stampSession($user, $request->session());
             $this->logAuthEvent($user, 'auth.login', 'Signed in');
 
-            return redirect()->intended(route('view.Home.php'));
+            return redirect()->intended(route('portal.index'));
         }
 
         if ($this->twoFactor->hasConfirmed($user)) {
@@ -102,7 +97,7 @@ class LoginController extends Controller
         $this->forceLogout->stampSession($user, $request->session());
         $this->logAuthEvent($user, 'auth.login', 'Signed in');
 
-        return redirect()->intended(route('view.Home.php'));
+        return redirect()->intended(route('portal.index'));
     }
 
     public function destroy(Request $request): RedirectResponse

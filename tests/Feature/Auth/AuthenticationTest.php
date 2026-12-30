@@ -37,7 +37,7 @@ class AuthenticationTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull(session('auth_established_at'));
@@ -75,7 +75,7 @@ class AuthenticationTest extends TestCase
             'email' => $user->email,
             'password' => 'password',
             'remember' => '1',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $recallerName = Auth::guard('web')->getRecallerName();
         $recaller = $response->getCookie($recallerName)?->getValue();
@@ -109,7 +109,7 @@ class AuthenticationTest extends TestCase
             'email' => $user->email,
             'password' => 'password',
             'remember' => '1',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $recallerName = Auth::guard('web')->getRecallerName();
         $recaller = $response->getCookie($recallerName)?->getValue();
@@ -139,7 +139,7 @@ class AuthenticationTest extends TestCase
             'email' => $user->email,
             'password' => 'password',
             'remember' => '1',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertSame(1, session(ForceLogout::EPOCH_SESSION_KEY));

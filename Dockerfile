@@ -17,11 +17,11 @@ RUN mkdir -p public && npm run build
 # ---------------------------------------------------------------------------
 # PHP runtime shared by app, worker, and scheduler.
 # ---------------------------------------------------------------------------
-FROM php:8.4-fpm-bookworm AS php-base
+FROM php:8.5.12-fpm-bookworm AS php-base
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev libpq5 supervisor unzip \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pgsql opcache \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pgsql \
     && printf '\n\n\n\n' | pecl install redis \
     && docker-php-ext-enable redis \
     && apt-get purge -y --auto-remove libpq-dev \

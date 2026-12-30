@@ -108,7 +108,7 @@ class PermissionMiddlewareTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $target->email,
             'password' => 'password',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $this->get(route('view.Home.php'))->assertOk();
 

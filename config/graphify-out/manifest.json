@@ -76,5 +76,11 @@
     "seen": 1798076901.3973596,
     "ast_hash": "54089fd870bcd4a1de755e5ef387fe73",
     "semantic_hash": ""
+  },
+  "modules.php": {
+    "mtime": 1798253188.7464638,
+    "seen": 1798253341.736415,
+    "ast_hash": "1dfb23673814cc6ec0a950c4dc55d93c",
+    "semantic_hash": ""
   }
 }

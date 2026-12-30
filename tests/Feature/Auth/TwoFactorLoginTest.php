@@ -37,7 +37,7 @@ class TwoFactorLoginTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
     }
@@ -124,7 +124,7 @@ class TwoFactorLoginTest extends TestCase
         ]);
 
         $this->post(route('two-factor.challenge.verify'), ['code' => '081804'])
-            ->assertRedirect(route('view.Home.php'));
+            ->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull(session('auth_established_at'));
@@ -151,7 +151,7 @@ class TwoFactorLoginTest extends TestCase
             'password' => 'password',
         ]);
         $this->post(route('two-factor.challenge.verify'), ['code' => '081804'])
-            ->assertRedirect(route('view.Home.php'));
+            ->assertRedirect(route('portal.index'));
 
         $this->post(route('logout'));
 
@@ -181,7 +181,7 @@ class TwoFactorLoginTest extends TestCase
         ]);
 
         $this->post(route('two-factor.challenge.verify'), ['code' => 'backup12'])
-            ->assertRedirect(route('view.Home.php'));
+            ->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertSame([], $record->fresh()->recovery_codes);
@@ -279,7 +279,7 @@ class TwoFactorLoginTest extends TestCase
         $code = app(TwoFactorAuthenticator::class)->currentCode($record->secret, now()->timestamp);
 
         $this->post(route('two-factor.setup.confirm'), ['code' => $code])
-            ->assertRedirect(route('view.Home.php'));
+            ->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull(session('auth_established_at'));
@@ -297,7 +297,7 @@ class TwoFactorLoginTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
     }
@@ -350,7 +350,7 @@ class TwoFactorLoginTest extends TestCase
         $this->assertNull(session(ForceLogout::EPOCH_SESSION_KEY));
 
         $response = $this->post(route('two-factor.challenge.verify'), ['code' => '081804'])
-            ->assertRedirect(route('view.Home.php'));
+            ->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertSame(1, session(ForceLogout::EPOCH_SESSION_KEY));
@@ -370,7 +370,7 @@ class TwoFactorLoginTest extends TestCase
             'password' => 'password',
         ]);
         $this->post(route('two-factor.challenge.verify'), ['code' => '081804'])
-            ->assertRedirect(route('view.Home.php'));
+            ->assertRedirect(route('portal.index'));
 
         $this->get(route('view.Home.php'))->assertOk();
 

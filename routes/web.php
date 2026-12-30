@@ -17,6 +17,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationDeliveryHistoryController;
 use App\Http\Controllers\NotificationInboxController;
 use App\Http\Controllers\NotificationSettingsController;
+use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PreferencesController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleAccessController;
@@ -70,6 +71,10 @@ Route::middleware('throttle:10,1')->group(function (): void {
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::get('/portal', PortalController::class)
+    ->middleware('auth')
+    ->name('portal.index');
 
 // Personal notification inbox and preferences: available to every signed-in
 // user, so they intentionally sit outside the table-permission middleware.

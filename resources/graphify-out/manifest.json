@@ -96,9 +96,9 @@
     "semantic_hash": "1bc362264467cd5bf1e15dedaef920fc"
   },
   "views/components/navbar.blade.php": {
-    "mtime": 1797818171.3973472,
-    "seen": 1797819033.6106083,
-    "ast_hash": "d08e14f14596f1e3edb5015d23e812f1",
+    "mtime": 1798254294.92872,
+    "seen": 1798254312.9674094,
+    "ast_hash": "fe8d93f77a1eb00003a9b5373f859060",
     "semantic_hash": ""
   },
   "views/components/notification-item.blade.php": {
@@ -459,6 +459,12 @@
     "mtime": 1798096976.296575,
     "seen": 1798097257.0556574,
     "ast_hash": "e9c521425024fb5a0bd5a44fb41681d2",
+    "semantic_hash": ""
+  },
+  "views/portal.blade.php": {
+    "mtime": 1798253188.753415,
+    "seen": 1798253342.5643618,
+    "ast_hash": "a28513834fe473b2738f53fd46169edb",
     "semantic_hash": ""
   }
 }

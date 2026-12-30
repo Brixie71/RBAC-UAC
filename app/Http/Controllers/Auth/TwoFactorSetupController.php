@@ -22,7 +22,7 @@ class TwoFactorSetupController extends Controller
     public function create(Request $request): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('view.Home.php');
+            return redirect()->route('portal.index');
         }
 
         $user = $this->pending->user($request);
@@ -83,7 +83,7 @@ class TwoFactorSetupController extends Controller
                 ->with('error', 'Your sign-in session has expired. Please sign in again.');
         }
 
-        return redirect()->intended(route('view.Home.php'));
+        return redirect()->intended(route('portal.index'));
     }
 
     public function cancel(Request $request): RedirectResponse

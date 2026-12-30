@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer(['layouts.app', 'auth.login', 'components.layout-guest'], LayoutComposer::class);
+        View::composer(['layouts.app', 'auth.login', 'components.layout-guest', 'portal'], LayoutComposer::class);
         View::composer('*', AppSettingsComposer::class);
 
         Passport::tokensCan(OAuthScopes::definitions());

@@ -92,7 +92,7 @@ class ForcedPasswordResetTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'N3w-Password#2026',
-        ])->assertRedirect(route('view.Home.php'));
+        ])->assertRedirect(route('portal.index'));
 
         $this->assertAuthenticatedAs($user->refresh());
     }

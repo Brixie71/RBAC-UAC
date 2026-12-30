@@ -1,6 +1,16 @@
 {
+  "1": "composer.json",
   "2": "ci.yml",
-  "3": "with",
+  "3": "app",
+  "4": "x-app-environment",
+  "6": ".github/workflows/ci.yml",
+  "7": "environment",
   "10": "install-windows.ps1",
-  "11": "scripts"
+  "11": "env",
+  "12": "scheduler",
+  "13": "worker",
+  "14": "redis",
+  "15": "environment",
+  "16": "entrypoint.sh",
+  "17": "init-schema.sh"
 }
