@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\UserNotification;
 use App\Services\Authorization\Allow;
 use App\Services\Authorization\PermissionResolver;
+use App\Services\Blood\BloodClient;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -40,6 +41,7 @@ class NotificationInboxController extends Controller
 
     public function __construct(
         private readonly PermissionResolver $permissions,
+        private readonly BloodClient $blood,
     ) {}
 
     public function index(Request $request): View
@@ -155,18 +157,30 @@ class NotificationInboxController extends Controller
         // Oldest-first so the cursor advances contiguously and a batch larger
         // than FEED_BATCH_SIZE is drained by the next poll instead of skipping
         // the rows that did not fit in this response.
-        $items = $user->userNotifications()
+        $batch = $user->userNotifications()
             ->received()
             ->when($after > 0, fn (Builder $query) => $query->where('id', '>', $after))
             ->orderBy('id')
             ->take(self::FEED_BATCH_SIZE)
             ->get();
 
+        $unreadIds = array_map('intval', array_column($this->blood->filter(
+            $batch->map(fn (UserNotification $notification): array => [
+                'id' => (int) $notification->getKey(),
+                'read_at' => $notification->read_at?->toIso8601String(),
+            ])->all(),
+            '.read_at == null',
+        ), 'id'));
+
+        $items = $batch->filter(
+            fn (UserNotification $notification): bool => in_array((int) $notification->getKey(), $unreadIds, true),
+        )->values();
+
         return response()->json([
             'unread' => $user->userNotifications()->received()->unread()->count(),
             // Cursor after this batch, never past rows the client has not seen.
-            'max_id' => (int) ($items->max('id') ?? $after),
-            'has_more' => $items->count() >= self::FEED_BATCH_SIZE,
+            'max_id' => (int) ($batch->max('id') ?? $after),
+            'has_more' => $batch->count() >= self::FEED_BATCH_SIZE,
             'items' => $items->map(fn (UserNotification $notification): array => [
                 'id' => (int) $notification->getKey(),
                 'type' => $notification->type,
@@ -174,7 +188,7 @@ class NotificationInboxController extends Controller
                 'body' => $notification->body,
                 'url' => $notification->url,
                 'read_url' => route('notifications.read', $notification),
-                'read' => ! $notification->isUnread(),
+                'read' => false,
                 'created_at' => $notification->created_at?->toIso8601String(),
             ])->all(),
         ]);

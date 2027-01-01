@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'blood' => [
+        'url' => env('BLOOD_URL', 'http://127.0.0.1:8080'),
+        'timeout' => (int) env('BLOOD_TIMEOUT_SECONDS', 5),
+    ],
+
 ];

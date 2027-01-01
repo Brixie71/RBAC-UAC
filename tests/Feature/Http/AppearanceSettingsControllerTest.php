@@ -543,7 +543,7 @@ class AppearanceSettingsControllerTest extends TestCase
             ->get(route('view.Home.php'))
             ->assertOk()
             ->assertSee('data-sidebar-collapse-labels="false"', false)
-            ->assertSee('<span class="sidebar-label">Home</span>', false);
+            ->assertSee('<span class="sidebar-label">Dashboard</span>', false);
 
         $this->actingAs($user)
             ->put(route('update.AppearanceSettings.php'), [

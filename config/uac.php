@@ -52,4 +52,18 @@ return [
         'enabled' => (bool) env('UAC_EMAIL_VERIFICATION_ENABLED', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Blood Sidecar
+    |--------------------------------------------------------------------------
+    |
+    | Gates the stateless Blood sidecar client. When disabled, the client runs
+    | the equivalent fanout and filter logic in PHP.
+    |
+    */
+
+    'blood' => [
+        'enabled' => (bool) env('UAC_BLOOD_ENABLED', false),
+    ],
+
 ];

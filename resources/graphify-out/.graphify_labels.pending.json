@@ -1,6 +1,8 @@
 {
   "9": "login.blade.php",
   "12": "roles/create.blade.php",
+  "13": "app.blade.php",
+  "14": "portal.blade.php",
   "17": "index.php",
   "39": "layout-guest.blade.php",
   "40": "layouts.app",
@@ -31,6 +33,7 @@
   "65": "menu-order.js",
   "66": "table-preferences.blade.php",
   "67": "maintenance.blade.php",
-  "68": "site-announcements.blade.php",
-  "69": "theme-html-attributes.blade.php"
+  "68": "login-announcements.blade.php",
+  "69": "theme-html-attributes.blade.php",
+  "71": "site-footer.blade.php"
 }

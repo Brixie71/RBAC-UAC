@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Announcement;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Auth\PendingTwoFactorLogin;
 use App\Services\Auth\TwoFactorService;
 use App\Services\Authorization\ForceLogout;
 use App\Services\Settings\EmailVerificationGate;
+use App\Services\Settings\OperationalSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +24,7 @@ class LoginController extends Controller
         private readonly PendingTwoFactorLogin $pending,
         private readonly EmailVerificationGate $emailVerification,
         private readonly ForceLogout $forceLogout,
+        private readonly OperationalSettings $operations,
     ) {}
 
     public function create(): View|RedirectResponse
@@ -30,7 +33,13 @@ class LoginController extends Controller
             return redirect()->route('portal.index');
         }
 
-        return view('auth.login');
+        return view('auth.login', [
+            'announcements' => Announcement::query()
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get(),
+            'maintenanceMessage' => $this->operations->maintenanceMessage(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -76,7 +85,7 @@ class LoginController extends Controller
             $this->forceLogout->stampSession($user, $request->session());
             $this->logAuthEvent($user, 'auth.login', 'Signed in');
 
-            return redirect()->intended(route('portal.index'));
+            return redirect()->route('portal.index');
         }
 
         if ($this->twoFactor->hasConfirmed($user)) {
@@ -97,7 +106,7 @@ class LoginController extends Controller
         $this->forceLogout->stampSession($user, $request->session());
         $this->logAuthEvent($user, 'auth.login', 'Signed in');
 
-        return redirect()->intended(route('portal.index'));
+        return redirect()->route('portal.index');
     }
 
     public function destroy(Request $request): RedirectResponse

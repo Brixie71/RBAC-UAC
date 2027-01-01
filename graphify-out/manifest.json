@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   ".ai/rules/app.md": {
-    "mtime": 1798253259.879213,
-    "seen": 1798253342.8570616,
-    "ast_hash": "f5238b7ac1f0485e2bef6e722bf7e9a8",
+    "mtime": 1798820730.6261249,
+    "seen": 1798820985.1889122,
+    "ast_hash": "f41110015fd2030a3b05d236369274da",
     "semantic_hash": ""
   },
   ".ai/rules/composer-json.md": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1798253259.879213,
-    "seen": 1798253342.8570616,
-    "ast_hash": "8a438449b5a56d985212f1d27d8c8dee",
+    "mtime": 1798377853.9440827,
+    "seen": 1798820985.1889122,
+    "ast_hash": "01b27a25327f032e36c1c1eb998f8db1",
     "semantic_hash": ""
   },
   "README.md": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "docker-compose.yml": {
-    "mtime": 1798231545.5966935,
-    "seen": 1798253342.8570616,
-    "ast_hash": "ff9a7bd7be18a81bc6a344b8c8395f2c",
+    "mtime": 1798811554.7426975,
+    "seen": 1798820985.1889122,
+    "ast_hash": "1a2c279e1640f5680816d7e0e53cf377",
     "semantic_hash": ""
   },
   "docker/entrypoint.sh": {
@@ -555,6 +555,18 @@
     "mtime": 1798193454.9036953,
     "seen": 1798253342.8570616,
     "ast_hash": "de75bfc9dd58521f3b0d5e1faa10fbdd",
+    "semantic_hash": ""
+  },
+  "blood-service/bench/filter_vs_jq.sh": {
+    "mtime": 1798810444.7819605,
+    "seen": 1798820985.1889122,
+    "ast_hash": "8edc2452a1c6ee17893004d017960d7c",
+    "semantic_hash": ""
+  },
+  "blood-service/README.md": {
+    "mtime": 1798815799.231621,
+    "seen": 1798820985.1889122,
+    "ast_hash": "2f2afb99be9362bca579705fc875e52c",
     "semantic_hash": ""
   },
   "package-lock.json": {

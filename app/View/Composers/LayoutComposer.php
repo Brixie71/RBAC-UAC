@@ -2,7 +2,6 @@
 
 namespace App\View\Composers;
 
-use App\Models\Announcement;
 use App\Services\Authorization\Allow;
 use App\Services\Authorization\PermissionResolver;
 use App\Services\Settings\EmailVerificationGate;
@@ -39,23 +38,5 @@ class LayoutComposer
 
         $view->with('menuConfig', $this->themes->menuConfiguration($user));
         $view->with('dashboardWidgets', $this->themes->dashboardConfiguration($user));
-
-        $announcementsQuery = Announcement::query()
-            ->orderByDesc('id')
-            ->limit(10);
-
-        if ($user !== null) {
-            $announcementsQuery->whereDoesntHave(
-                'dismissedBy',
-                fn ($query) => $query->where('users.id', $user->getKey()),
-            );
-        }
-
-        $announcements = $announcementsQuery->get();
-
-        $view->with('siteAnnouncements', [
-            'top' => $announcements->where('position', 'top')->values(),
-            'inline' => $announcements->where('position', 'inline')->values(),
-        ]);
     }
 }

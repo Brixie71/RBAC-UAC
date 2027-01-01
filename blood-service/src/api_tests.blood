@@ -1,0 +1,81 @@
+namespace blood_service
+
+test "health endpoint returns ok" {
+    provide {
+        std.tasks.Tasks.Deterministic,
+        FanoutDispatcher.Live,
+        BloodApiLive,
+        BloodApi.Http.App,
+    } {
+        let res = http.call_req(http.TestReq.get("/health"))
+        assert res.status == 200u16
+        assert std.text.contains(res.body_text()?, "\"status\":\"ok\"")
+        assert std.text.contains(res.body_text()?, "\"service\":\"blood-service\"")
+    }
+}
+
+test "fanout endpoint returns per-recipient statuses including partial failures" {
+    provide {
+        std.tasks.Tasks.Deterministic,
+        FanoutDispatcher.FailOnMultiple(2u64),
+        BloodApiLive,
+        BloodApi.Http.App,
+    } {
+        let req = FanoutRequest {
+            recipients: [1u64, 2u64, 3u64],
+            notification_type: "system_announcement",
+            max_concurrency: .Some(2u64),
+        }
+        let res = http.call_req(http.TestReq.post("/fanout").json(req))
+        assert res.status == 200u16
+        let body: FanoutResponse = res.json<FanoutResponse>()?
+        assert body.total == 3u64
+        assert body.dispatched == 2u64
+        assert body.failed == 1u64
+        assert body.results[0].status == "dispatched"
+        assert body.results[1].status == "failed"
+        assert body.results[2].status == "dispatched"
+    }
+}
+
+test "fanout endpoint rejects a blank notification type" {
+    provide {
+        std.tasks.Tasks.Deterministic,
+        FanoutDispatcher.Live,
+        BloodApiLive,
+        BloodApi.Http.App,
+    } {
+        let req = FanoutRequest {
+            recipients: [1u64],
+            notification_type: "   ",
+            max_concurrency: .None,
+        }
+        let res = http.call_req(http.TestReq.post("/fanout").json(req))
+        assert res.status == 400u16
+    }
+}
+
+test "filter endpoint returns a filtered JSON array and rejects bad expressions" {
+    provide {
+        std.tasks.Tasks.Deterministic,
+        FanoutDispatcher.Live,
+        BloodApiLive,
+        BloodApi.Http.App,
+    } {
+        let items: Vec<std.json.Value> = [
+            std.json.decode<std.json.Value>("{\"age\":17,\"status\":\"active\"}")?,
+            std.json.decode<std.json.Value>("{\"age\":21,\"status\":\"active\"}")?,
+            std.json.decode<std.json.Value>("{\"age\":30,\"status\":\"inactive\"}")?,
+        ]
+        let req = FilterRequest { items, expression: ".age >= 18 && .status == \"active\"" }
+        let res = http.call_req(http.TestReq.post("/filter").json(req))
+        assert res.status == 200u16
+        let filtered: Vec<std.json.Value> = res.json<Vec<std.json.Value>>()?
+        assert filtered.len() == 1u64
+        assert std.text.contains(std.json.encode(filtered), "\"age\":21")
+
+        let bad = FilterRequest { items: [], expression: ".age >= " }
+        let bad_res = http.call_req(http.TestReq.post("/filter").json(bad))
+        assert bad_res.status == 400u16
+    }
+}

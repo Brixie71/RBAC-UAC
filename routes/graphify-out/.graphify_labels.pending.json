@@ -1,3 +1,4 @@
 {
-  "2": "api.php"
+  "2": "api.php",
+  "3": "App\\Http\\Controllers\\AnnouncementDismissalController"
 }

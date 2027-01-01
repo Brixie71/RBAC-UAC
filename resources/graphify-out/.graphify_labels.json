@@ -10,7 +10,6 @@
   "8": "audit-logs/index.blade.php",
   "10": "two-factor-challenge.blade.php",
   "11": "two-factor-setup.blade.php",
-  "14": "announcements.blade.php",
   "15": "settings.blade.php",
   "16": "create.blade.php",
   "18": "views/users/index.blade.php",

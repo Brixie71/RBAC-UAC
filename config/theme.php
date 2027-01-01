@@ -118,6 +118,15 @@ return [
         'max_dimension' => 4000,
         'min_dimension' => 16,
         'mimes' => ['png', 'jpg', 'jpeg', 'webp'],
+        'portal_video_max_kb' => 20480,
+        'portal_slides_max' => 10,
+    ],
+
+    'portal_slide_transitions' => [
+        'fade' => ['label' => 'Fade'],
+        'slide' => ['label' => 'Slide'],
+        'zoom' => ['label' => 'Zoom'],
+        'kenburns' => ['label' => 'Ken Burns'],
     ],
 
     /*
@@ -134,10 +143,13 @@ return [
         'brand.favicon' => null,
         'brand.default_accent' => 'default',
         'brand.custom_color' => null,
-        'login.background' => null,
+        'portal.background' => null,
+        'portal.slides' => [],
+        'portal.slide_transition' => 'fade',
         'login.welcome_text' => null,
         'login.logo_size' => 'medium',
         'footer.text' => null,
+        'footer.copyright' => null,
         'support.url' => null,
         'policy.allow_customization' => true,
         'policy.forced_theme' => null,

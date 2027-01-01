@@ -18,7 +18,16 @@ if [ ! -L public/storage ]; then
 fi
 
 if [ "${UAC_RUN_MIGRATIONS:-false}" = "true" ]; then
-    php artisan migrate --force --no-interaction
+    attempt=1
+    until php artisan migrate --force --no-interaction; do
+        if [ "$attempt" -ge 10 ]; then
+            echo "Migration failed after $attempt attempts." >&2
+            exit 1
+        fi
+        echo "Migration attempt $attempt failed. Retrying in 3 seconds." >&2
+        attempt=$((attempt + 1))
+        sleep 3
+    done
 fi
 
 if [ "${UAC_ENSURE_OAUTH_KEYS:-false}" = "true" ]; then

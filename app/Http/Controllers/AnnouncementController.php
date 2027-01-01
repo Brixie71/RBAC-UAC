@@ -61,9 +61,6 @@ class AnnouncementController extends Controller
             ],
             'recipient_ids' => ['nullable', 'array'],
             'recipient_ids.*' => ['integer', 'exists:users,id'],
-            'style' => ['nullable', Rule::in(Announcement::STYLES)],
-            'position' => ['nullable', Rule::in(Announcement::POSITIONS)],
-            'dismissible' => ['sometimes', 'boolean'],
         ]);
 
         $sender = $request->user();
@@ -88,20 +85,13 @@ class AnnouncementController extends Controller
             ]);
         }
 
-        $style = $validated['style'] ?? 'info';
-        $position = $validated['position'] ?? 'top';
-        $dismissible = array_key_exists('dismissible', $validated)
-            ? filter_var($validated['dismissible'], FILTER_VALIDATE_BOOLEAN)
-            : true;
-
-        Announcement::query()->create([
-            'subject' => $validated['subject'],
-            'body' => $validated['body'],
-            'style' => $style,
-            'position' => $position,
-            'dismissible' => $dismissible,
-            'created_by' => $sender->getKey(),
-        ]);
+        if ($recipientMode === SystemAnnouncementNotificationService::RECIPIENT_MODE_ALL) {
+            Announcement::query()->create([
+                'subject' => $validated['subject'],
+                'body' => $validated['body'],
+                'created_by' => $sender->getKey(),
+            ]);
+        }
 
         $outcome = $this->announcements->sendToAudience(
             $sender,
@@ -124,9 +114,6 @@ class AnnouncementController extends Controller
                 'recipients' => $outcome['recipients'],
                 'queued' => $outcome['queued'],
                 'suppressed' => $outcome['suppressed'],
-                'style' => $style,
-                'position' => $position,
-                'dismissible' => $dismissible,
             ],
         ]);
 

@@ -10,7 +10,9 @@ use App\Models\UserNotification;
 use App\Models\UserNotificationPreference;
 use Database\Seeders\UacFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class NotificationInboxTest extends TestCase
@@ -721,6 +723,71 @@ class NotificationInboxTest extends TestCase
             ->assertJsonCount(2, 'items')
             ->assertJsonPath('items.0.id', $ids[5])
             ->assertJsonPath('items.1.id', $ids[6]);
+    }
+
+    public function test_the_feed_uses_blood_filter_for_unread_items_and_keeps_the_cursor_over_read_rows(): void
+    {
+        config([
+            'uac.blood.enabled' => true,
+            'services.blood.url' => 'http://blood.test',
+        ]);
+
+        $recipient = $this->userWithHomeAccess();
+        $unread = UserNotification::factory()->for($recipient)->create();
+        $read = UserNotification::factory()->for($recipient)->read()->create();
+
+        Http::fake([
+            'http://blood.test/filter' => function (ClientRequest $request) {
+                $items = array_values(array_filter(
+                    $request['items'],
+                    fn (array $item): bool => $item['read_at'] === null,
+                ));
+
+                return Http::response($items, 200);
+            },
+        ]);
+
+        $this->actingAs($recipient)
+            ->getJson(route('notifications.feed'))
+            ->assertOk()
+            ->assertJsonPath('unread', 1)
+            ->assertJsonPath('max_id', (int) $read->getKey())
+            ->assertJsonPath('has_more', false)
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.id', (int) $unread->getKey())
+            ->assertJsonPath('items.0.read', false);
+
+        Http::assertSent(function (ClientRequest $request): bool {
+            return $request->url() === 'http://blood.test/filter'
+                && $request['filter'] === '.read_at == null'
+                && count($request['items']) === 2;
+        });
+    }
+
+    public function test_the_feed_falls_back_to_the_php_filter_when_blood_is_unavailable(): void
+    {
+        config([
+            'uac.blood.enabled' => true,
+            'services.blood.url' => 'http://blood.test',
+        ]);
+
+        $recipient = $this->userWithHomeAccess();
+        $unread = UserNotification::factory()->for($recipient)->create();
+        $read = UserNotification::factory()->for($recipient)->read()->create();
+
+        Http::fake([
+            'http://blood.test/filter' => Http::response('down', 500),
+        ]);
+
+        $this->actingAs($recipient)
+            ->getJson(route('notifications.feed'))
+            ->assertOk()
+            ->assertJsonPath('unread', 1)
+            ->assertJsonPath('max_id', (int) $read->getKey())
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.id', (int) $unread->getKey());
+
+        Http::assertSent(fn (ClientRequest $request): bool => $request->url() === 'http://blood.test/filter');
     }
 
     public function test_guests_cannot_reach_the_inbox_endpoints(): void

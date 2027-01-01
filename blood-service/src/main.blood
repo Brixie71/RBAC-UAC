@@ -1,0 +1,66 @@
+namespace blood_service
+
+priv const DEFAULT_PORT: u16 = 8080u16
+
+/// Request body cap for filter and fanout JSON payloads (32 MiB).
+priv const MAX_BODY_BYTES: u64 = 33_554_432u64
+
+priv enum ConfigError {
+    Port { value: str },
+}
+
+priv fn configured_port() -> u16 needs { std.sys.Env } fails { ConfigError } {
+    match std.sys.Env.var("BLOOD_PORT") {
+        .Some(raw) => {
+            let parsed: u64 = try { std.num.parse_u64(raw.trim())? } catch {
+                std.Malformed { .. } => 0u64,
+                std.Overflow { .. } => 0u64,
+            }
+            if parsed == 0u64 || parsed > 65535u64 {
+                fail ConfigError.Port { value: raw.clone() }
+            }
+            parsed.to_u16()
+        }
+        .None => DEFAULT_PORT,
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Host } {
+    let port: u16 = match (try configured_port()) {
+        .Ok(value) => value,
+        .Err(ConfigError.Port { value }) => {
+            std.sys.Stdio.eprintln("blood-service: BLOOD_PORT must be 1 to 65535, got '$value'")
+            return 2u8
+        }
+    }
+    let code: u8 = provide {
+        std.tasks.PoolTasks,
+        crypto.awslc.Sys,
+        crypto.awslc.Live,
+        tls.awslc.Sys,
+        tls.awslc.Live,
+        FanoutDispatcher.Live,
+        BloodApiLive,
+        BloodApi.Http.App,
+    } {
+        std.sys.Stdio.eprintln("blood-service listening on 0.0.0.0:$port")
+        let options = http.ServeOptions {
+            addr: http.ANY_ADDR,
+            config: http.Config { max_body: MAX_BODY_BYTES },
+        }
+        try {
+            http.serve_with(port, options, { _ms: u64 => http.TickAction.Continue })?
+            0u8
+        } catch {
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("blood-service: failed to listen on port $port")
+                1u8
+            }
+            err => {
+                std.sys.Stdio.eprintln("blood-service: invalid HTTP routes: ${std.text.show(err)}")
+                1u8
+            }
+        }
+    }
+    code
+}

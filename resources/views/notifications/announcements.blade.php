@@ -27,7 +27,7 @@
                 <div class="max-w-2xl">
                     <h2 class="text-base font-semibold text-slate-900 dark:text-white">Send a system announcement</h2>
                     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        Delivered by email to every other UAC account or selected accounts. You will not receive your own announcement; it is recorded as Delivered in your notification history. Recipients who disabled system announcements are recorded as suppressed and receive nothing.
+                        Delivered by email and to each recipient's notification inbox. You will not receive your own announcement; it is recorded as Delivered in your notification history. Announcements sent to all users also appear in the login page Announcements panel. Recipients who disabled system announcements are recorded as suppressed and receive nothing.
                     </p>
                 </div>
                 <span class="inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -154,55 +154,6 @@
                         @error('recipient_ids.*')
                             <p class="text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
                         @enderror
-                    </fieldset>
-
-                    <fieldset class="grid gap-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800 sm:grid-cols-3">
-                        <legend class="px-1 text-xs font-medium text-slate-500 dark:text-slate-400">In-app banner</legend>
-
-                        <div>
-                            <label for="announcement-style" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Style</label>
-                            <select
-                                id="announcement-style"
-                                name="style"
-                                class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                            >
-                                @foreach (['info' => 'Info', 'success' => 'Success', 'warning' => 'Warning', 'critical' => 'Critical'] as $styleValue => $styleLabel)
-                                    <option value="{{ $styleValue }}" @selected(old('style', 'info') === $styleValue)>{{ $styleLabel }}</option>
-                                @endforeach
-                            </select>
-                            @error('style')
-                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div>
-                            <label for="announcement-position" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Position</label>
-                            <select
-                                id="announcement-position"
-                                name="position"
-                                class="mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                            >
-                                <option value="top" @selected(old('position', 'top') === 'top')>Top of page</option>
-                                <option value="inline" @selected(old('position', 'top') === 'inline')>Inline content</option>
-                            </select>
-                            @error('position')
-                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
-                            @enderror
-                        </div>
-
-                        <div class="flex items-end">
-                            <label class="inline-flex cursor-pointer items-center gap-2 pb-2 text-sm text-slate-700 dark:text-slate-300">
-                                <input type="hidden" name="dismissible" value="0">
-                                <input
-                                    type="checkbox"
-                                    name="dismissible"
-                                    value="1"
-                                    @checked(old('dismissible', '1') === '1')
-                                    class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950"
-                                >
-                                Dismissible
-                            </label>
-                        </div>
                     </fieldset>
 
                     <div class="flex justify-end">

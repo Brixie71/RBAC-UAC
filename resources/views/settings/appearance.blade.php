@@ -27,6 +27,11 @@
         foreach ($loginLogoSizes as $sizeKey => $sizeMeta) {
             $loginLogoLabels[$sizeKey] = (string) ($sizeMeta['label'] ?? $sizeKey);
         }
+        $portalSlideTransitions = $portalSlideTransitions ?? [];
+        $currentSlideTransition = (string) old('portal_slide_transition', $branding['portal_slide_transition'] ?? 'fade');
+        if (! array_key_exists($currentSlideTransition, $portalSlideTransitions)) {
+            $currentSlideTransition = (string) (array_key_first($portalSlideTransitions) ?? 'fade');
+        }
     @endphp
 
     <div class="mx-auto w-full max-w-5xl space-y-6">
@@ -114,6 +119,17 @@
                             </div>
 
                             <div>
+                                <label for="footer-copyright" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Footer copyright text</label>
+                                <textarea id="footer-copyright" name="footer_copyright" rows="2" maxlength="500"
+                                    placeholder="Gerona Junior College, All rights Reserved"
+                                    class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">{{ old('footer_copyright', $branding['footer_copyright'] ?? '') }}</textarea>
+                                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">The current year ({{ now()->year }}) is added automatically before this text.</p>
+                                @error('footer_copyright')
+                                    <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div>
                                 <label for="support-url" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Support URL</label>
                                 <input id="support-url" name="support_url" type="url" maxlength="255" value="{{ old('support_url', $branding['support_url'] ?? '') }}"
                                     placeholder="https://support.example.test"
@@ -192,27 +208,76 @@
                             'logo_light' => ['label' => 'Light logo', 'url_key' => 'logo_light_url', 'key' => 'brand.logo_light', 'hint' => 'Recommended 320 × 80 px (transparent PNG or WebP), shown at 32 px height.'],
                             'logo_dark' => ['label' => 'Dark logo', 'url_key' => 'logo_dark_url', 'key' => 'brand.logo_dark', 'hint' => 'Recommended 320 × 80 px (transparent PNG or WebP), shown at 32 px height.'],
                             'favicon' => ['label' => 'Favicon', 'url_key' => 'favicon_url', 'key' => 'brand.favicon', 'hint' => 'Recommended 64 × 64 px square PNG or WebP.'],
-                            'login_background' => ['label' => 'Login background', 'url_key' => 'login_background_url', 'key' => 'login.background', 'hint' => 'Recommended 1920 × 1080 px (16:9) JPG or WebP.'],
+                            'portal_background' => ['label' => 'Portal background', 'url_key' => 'portal_background_url', 'key' => 'portal.background', 'hint' => 'Recommended 1920 × 1080 px (16:9) JPG/WebP image or MP4/WebM video. Video loops automatically.'],
                         ] as $uploadKey => $uploadMeta)
                             <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
                                 <label for="upload-{{ $uploadKey }}" class="block text-sm font-medium text-slate-700 dark:text-slate-300">{{ $uploadMeta['label'] }}</label>
-                                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ $uploadMeta['hint'] }} Max 2 MB, up to 4000 px per side.</p>
+                                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                    @if ($uploadKey === 'portal_background')
+                                        {{ $uploadMeta['hint'] }} Images max 2 MB (up to 4000 px per side), videos max 20 MB.
+                                    @else
+                                        {{ $uploadMeta['hint'] }} Max 2 MB, up to 4000 px per side.
+                                    @endif
+                                </p>
                                 @if (! empty($branding[$uploadMeta['url_key']]))
                                     <div class="mt-2 flex items-center gap-3">
-                                        <img src="{{ $branding[$uploadMeta['url_key']] }}" alt="{{ $uploadMeta['label'] }} preview" class="h-10 w-auto max-w-32 rounded border border-slate-200 bg-slate-50 object-contain p-1 dark:border-slate-700 dark:bg-slate-950">
+                                        @if ($uploadKey === 'portal_background' && ! empty($branding['portal_background_is_video']))
+                                            <video src="{{ $branding[$uploadMeta['url_key']] }}" class="h-14 w-auto max-w-40 rounded border border-slate-200 bg-slate-950 object-cover" muted loop autoplay playsinline aria-label="Portal background preview"></video>
+                                        @else
+                                            <img src="{{ $branding[$uploadMeta['url_key']] }}" alt="{{ $uploadMeta['label'] }} preview" class="h-10 w-auto max-w-32 rounded border border-slate-200 bg-slate-50 object-contain p-1 dark:border-slate-700 dark:bg-slate-950">
+                                        @endif
                                         <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                                             <input type="checkbox" name="remove_{{ $uploadKey }}" value="1" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950">
                                             Remove
                                         </label>
                                     </div>
                                 @endif
-                                <input id="upload-{{ $uploadKey }}" name="{{ $uploadKey }}" type="file" accept="image/png,image/jpeg,image/webp"
+                                <input id="upload-{{ $uploadKey }}" name="{{ $uploadKey }}" type="file" accept="{{ $uploadKey === 'portal_background' ? 'image/png,image/jpeg,image/webp,video/mp4,video/webm' : 'image/png,image/jpeg,image/webp' }}"
                                     class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-400 dark:file:bg-indigo-500/10 dark:file:text-indigo-300">
                                 @error($uploadKey)
                                     <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
                                 @enderror
                             </div>
                         @endforeach
+                    </div>
+
+                    <div class="border-t border-slate-200 px-5 py-5 dark:border-slate-800">
+                        <label for="upload-portal-slides" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Portal background slideshow</label>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            Upload up to 10 JPG, PNG, or WebP images (max 2 MB each, up to 4000 px per side). New uploads replace the current slideshow. When slides exist, the slideshow is used on the portal instead of the single background.
+                        </p>
+                        @if (! empty($branding['portal_slide_urls']))
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                @foreach ($branding['portal_slide_urls'] as $slideIndex => $slideUrl)
+                                    <img src="{{ $slideUrl }}" alt="Slideshow image {{ $slideIndex + 1 }}" class="h-14 w-24 rounded border border-slate-200 bg-slate-50 object-cover dark:border-slate-700 dark:bg-slate-950">
+                                @endforeach
+                            </div>
+                            <label class="mt-3 inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+                                <input type="checkbox" name="remove_portal_slides" value="1" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-950">
+                                Remove slideshow
+                            </label>
+                        @endif
+                        <input id="upload-portal-slides" name="portal_slides[]" type="file" multiple accept="image/png,image/jpeg,image/webp"
+                            class="mt-2 block w-full cursor-pointer text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-400 dark:file:bg-indigo-500/10 dark:file:text-indigo-300">
+                        @error('portal_slides')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+                        @error('portal_slides.*')
+                            <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                        @enderror
+
+                        <div class="mt-4 max-w-sm">
+                            <label for="portal-slide-transition" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Slideshow transition</label>
+                            <select id="portal-slide-transition" name="portal_slide_transition"
+                                class="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
+                                @foreach ($portalSlideTransitions as $transitionKey => $transitionMeta)
+                                    <option value="{{ $transitionKey }}" @selected($currentSlideTransition === $transitionKey)>{{ $transitionMeta['label'] ?? $transitionKey }}</option>
+                                @endforeach
+                            </select>
+                            @error('portal_slide_transition')
+                                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                            @enderror
+                        </div>
                     </div>
 
                     <div class="border-t border-slate-200 px-5 py-5 dark:border-slate-800">

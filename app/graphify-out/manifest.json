@@ -1,8 +1,8 @@
 {
   "Http/Controllers/AnnouncementController.php": {
-    "mtime": 1798185970.238963,
-    "seen": 1798253344.8186758,
-    "ast_hash": "78639121d280a279eff13580b602f913",
+    "mtime": 1798818752.0170217,
+    "seen": 1798819209.4258156,
+    "ast_hash": "1bbfa45519805f935dff93409c4ae121",
     "semantic_hash": ""
   },
   "Http/Controllers/AuditLogController.php": {
@@ -12,9 +12,9 @@
     "semantic_hash": "1e6ee7f082bf56e50ac99f6563f67104"
   },
   "Http/Controllers/Auth/LoginController.php": {
-    "mtime": 1798253215.1191258,
-    "seen": 1798253344.8186758,
-    "ast_hash": "0818799416a31d43f6ae217e460be1bb",
+    "mtime": 1798818751.993039,
+    "seen": 1798819209.4258156,
+    "ast_hash": "c7271c9f76e0fc459223ac9d64363740",
     "semantic_hash": ""
   },
   "Http/Controllers/Auth/TwoFactorChallengeController.php": {
@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "Http/Controllers/NotificationInboxController.php": {
-    "mtime": 1798096986.8783598,
-    "seen": 1798097254.1801682,
-    "ast_hash": "f09a1a51a461d0068c670d171a70a11f",
+    "mtime": 1798815477.8954692,
+    "seen": 1798815757.65991,
+    "ast_hash": "8a656f08bf1c9158038977e1bc1f50ab",
     "semantic_hash": ""
   },
   "Http/Controllers/NotificationSettingsController.php": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "Services/Notifications/SystemAnnouncementNotificationService.php": {
-    "mtime": 1798186713.0791595,
-    "seen": 1798253344.8196764,
-    "ast_hash": "d1c9d05a2ec3ac7a12b418d875e35d36",
+    "mtime": 1798815477.8774679,
+    "seen": 1798815757.65991,
+    "ast_hash": "edd4d535de07f33a7a50329432c6c20b",
     "semantic_hash": ""
   },
   "Services/Notifications/UserNotificationRecorder.php": {
@@ -300,9 +300,9 @@
     "semantic_hash": "abe69ba429dc91c882a9a411f5700ba3"
   },
   "View/Composers/LayoutComposer.php": {
-    "mtime": 1797818013.165079,
-    "seen": 1797819031.733354,
-    "ast_hash": "eee6e6d18d962e8759c9714bac1f2a03",
+    "mtime": 1798818752.0320227,
+    "seen": 1798819209.4268148,
+    "ast_hash": "465d5c1ac418cbd7b2a61245e6341237",
     "semantic_hash": ""
   },
   "Actions/AcceptInvitationAction.php": {
@@ -713,16 +713,10 @@
     "ast_hash": "014b76aab9e24829ca22a6cbca845705",
     "semantic_hash": ""
   },
-  "Http/Controllers/AnnouncementDismissalController.php": {
-    "mtime": 1797818428.8746688,
-    "seen": 1797819031.733354,
-    "ast_hash": "6fcf5c12a490cdb71afc41ed3c2c6bff",
-    "semantic_hash": ""
-  },
   "Http/Controllers/AppearanceSettingsController.php": {
-    "mtime": 1798076630.3440337,
-    "seen": 1798076889.0700178,
-    "ast_hash": "6794df0bd44fe6a54c1151f1e6b782d1",
+    "mtime": 1798805668.2392962,
+    "seen": 1798806093.4078925,
+    "ast_hash": "c4a2fad6c8ebdb7cb3f67d14f3a8a0fb",
     "semantic_hash": ""
   },
   "Http/Controllers/PreferencesController.php": {
@@ -756,9 +750,9 @@
     "semantic_hash": ""
   },
   "Models/Announcement.php": {
-    "mtime": 1797817529.6578057,
-    "seen": 1797819031.733354,
-    "ast_hash": "092c6701d94a3afec0f67a4b2211d5aa",
+    "mtime": 1798818908.2425406,
+    "seen": 1798819209.4268148,
+    "ast_hash": "eb4b209b3cbadd9a5be769508802d5ec",
     "semantic_hash": ""
   },
   "Models/AppSetting.php": {
@@ -804,9 +798,9 @@
     "semantic_hash": ""
   },
   "Services/Theme/BrandingService.php": {
-    "mtime": 1797823780.1631339,
-    "seen": 1797823833.259711,
-    "ast_hash": "e017a65d08c829c95bbf07ff0260648a",
+    "mtime": 1798806045.1158998,
+    "seen": 1798806093.4078925,
+    "ast_hash": "802ca02ff4fe6fe084c16fc995ba6d88",
     "semantic_hash": ""
   },
   "Services/Theme/ColorService.php": {
@@ -840,9 +834,9 @@
     "semantic_hash": ""
   },
   "Http/Controllers/PortalController.php": {
-    "mtime": 1798253188.753415,
-    "seen": 1798253344.8186758,
-    "ast_hash": "5012195a21e1ee0903347a22925558ab",
+    "mtime": 1798824497.5108812,
+    "seen": 1798824585.4654813,
+    "ast_hash": "a21fd074d635c86fc0095c8b3f6f4021",
     "semantic_hash": ""
   },
   "Mail/Concerns/RecordsNotificationDelivery.php": {
@@ -855,6 +849,12 @@
     "mtime": 1798253188.7464638,
     "seen": 1798253344.8196764,
     "ast_hash": "3e7a0b4dcbc6398bf9fc053ead69e822",
+    "semantic_hash": ""
+  },
+  "Services/Blood/BloodClient.php": {
+    "mtime": 1798811312.5436473,
+    "seen": 1798811902.4193788,
+    "ast_hash": "90735c5718a37e056dfc006e80726269",
     "semantic_hash": ""
   }
 }

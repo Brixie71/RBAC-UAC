@@ -1,0 +1,253 @@
+{
+  "communities": {
+    "0": [
+      "js_app",
+      "js_bootstrap",
+      "js_notifications",
+      "js_notifications_bell",
+      "js_notifications_inboxmodal",
+      "js_notifications_syncnotificationrange",
+      "ref_axios"
+    ],
+    "1": [
+      "notifications_inbox_actions",
+      "views_notifications_index_blade",
+      "views_notifications_index_blade_php_layouts_app",
+      "views_notifications_index_blade_php_notifications_center_header"
+    ],
+    "2": [
+      "views_access_users_edit_blade",
+      "views_access_users_edit_blade_php_access_matrix",
+      "views_access_users_edit_blade_php_access_users_user_tree",
+      "views_access_users_edit_blade_php_layouts_app"
+    ],
+    "3": [
+      "views_access_roles_edit_blade",
+      "views_access_roles_edit_blade_php_access_matrix",
+      "views_access_roles_edit_blade_php_layouts_app"
+    ],
+    "4": [
+      "views_access_users_index_blade",
+      "views_access_users_index_blade_php_access_users_user_tree",
+      "views_access_users_index_blade_php_layouts_app"
+    ],
+    "5": [
+      "views_notifications_deliveries_blade",
+      "views_notifications_deliveries_blade_php_layouts_app",
+      "views_notifications_deliveries_blade_php_notifications_center_header"
+    ],
+    "6": [
+      "components_notification_item",
+      "views_components_navbar_blade"
+    ],
+    "7": [
+      "views_access_roles_index_blade",
+      "views_access_roles_index_blade_php_layouts_app"
+    ],
+    "8": [
+      "views_audit_logs_index_blade",
+      "views_audit_logs_index_blade_php_layouts_app"
+    ],
+    "9": [
+      "views_auth_login_blade",
+      "views_auth_login_blade_php_partials_theme_bootstrap"
+    ],
+    "10": [
+      "views_auth_two_factor_challenge_blade",
+      "views_auth_two_factor_challenge_blade_php_partials_theme_bootstrap"
+    ],
+    "11": [
+      "views_auth_two_factor_setup_blade",
+      "views_auth_two_factor_setup_blade_php_partials_theme_bootstrap"
+    ],
+    "12": [
+      "views_home_blade",
+      "views_home_blade_php_layouts_app"
+    ],
+    "13": [
+      "views_layouts_app_blade",
+      "views_layouts_app_blade_php_partials_theme_bootstrap"
+    ],
+    "14": [
+      "views_notifications_announcements_blade",
+      "views_notifications_announcements_blade_php_layouts_app"
+    ],
+    "15": [
+      "views_notifications_settings_blade",
+      "views_notifications_settings_blade_php_layouts_app"
+    ],
+    "16": [
+      "views_users_create_blade",
+      "views_users_create_blade_php_layouts_app"
+    ],
+    "17": [
+      "views_users_edit_blade",
+      "views_users_edit_blade_php_layouts_app"
+    ],
+    "18": [
+      "views_users_index_blade",
+      "views_users_index_blade_php_layouts_app"
+    ],
+    "19": [
+      "views_access_matrix_blade"
+    ],
+    "20": [
+      "views_access_users_user_tree_blade"
+    ],
+    "21": [
+      "views_components_empty_state_blade"
+    ],
+    "22": [
+      "views_components_flatpickr_blade"
+    ],
+    "23": [
+      "views_components_local_time_blade"
+    ],
+    "24": [
+      "views_components_notification_item_blade"
+    ],
+    "25": [
+      "views_components_pagination_blade"
+    ],
+    "26": [
+      "views_components_settings_filter_select_blade"
+    ],
+    "27": [
+      "views_components_sidebar_blade"
+    ],
+    "28": [
+      "views_components_theme_toggle_blade"
+    ],
+    "29": [
+      "views_components_user_level_badge_blade"
+    ],
+    "30": [
+      "views_components_user_role_badge_blade"
+    ],
+    "31": [
+      "views_mail_account_access_changed_blade"
+    ],
+    "32": [
+      "views_mail_account_password_changed_blade"
+    ],
+    "33": [
+      "views_mail_announcement_system_blade"
+    ],
+    "34": [
+      "views_mail_announcement_system_text_blade"
+    ],
+    "35": [
+      "views_notifications_center_header_blade"
+    ],
+    "36": [
+      "views_notifications_inbox_actions_blade"
+    ],
+    "37": [
+      "views_partials_theme_bootstrap_blade"
+    ],
+    "38": [
+      "views_welcome_blade"
+    ]
+  },
+  "cohesion": {
+    "0": 0.2857142857142857,
+    "1": 0.5,
+    "2": 0.5,
+    "3": 0.6666666666666666,
+    "4": 0.6666666666666666,
+    "5": 0.6666666666666666,
+    "6": 1.0,
+    "7": 1.0,
+    "8": 1.0,
+    "9": 1.0,
+    "10": 1.0,
+    "11": 1.0,
+    "12": 1.0,
+    "13": 1.0,
+    "14": 1.0,
+    "15": 1.0,
+    "16": 1.0,
+    "17": 1.0,
+    "18": 1.0,
+    "19": 1.0,
+    "20": 1.0,
+    "21": 1.0,
+    "22": 1.0,
+    "23": 1.0,
+    "24": 1.0,
+    "25": 1.0,
+    "26": 1.0,
+    "27": 1.0,
+    "28": 1.0,
+    "29": 1.0,
+    "30": 1.0,
+    "31": 1.0,
+    "32": 1.0,
+    "33": 1.0,
+    "34": 1.0,
+    "35": 1.0,
+    "36": 1.0,
+    "37": 1.0,
+    "38": 1.0
+  },
+  "gods": [
+    {
+      "id": "js_notifications_bell",
+      "label": "bell",
+      "degree": 1
+    },
+    {
+      "id": "js_notifications_inboxmodal",
+      "label": "inboxModal",
+      "degree": 1
+    },
+    {
+      "id": "notifications_inbox_actions",
+      "label": "notifications._inbox-actions",
+      "degree": 1
+    },
+    {
+      "id": "views_notifications_index_blade_php_layouts_app",
+      "label": "layouts.app",
+      "degree": 1
+    },
+    {
+      "id": "views_notifications_index_blade_php_notifications_center_header",
+      "label": "notifications._center-header",
+      "degree": 1
+    },
+    {
+      "id": "views_auth_two_factor_challenge_blade_php_partials_theme_bootstrap",
+      "label": "partials.theme-bootstrap",
+      "degree": 1
+    },
+    {
+      "id": "views_auth_two_factor_setup_blade_php_partials_theme_bootstrap",
+      "label": "partials.theme-bootstrap",
+      "degree": 1
+    },
+    {
+      "id": "views_home_blade_php_layouts_app",
+      "label": "layouts.app",
+      "degree": 1
+    },
+    {
+      "id": "views_layouts_app_blade_php_partials_theme_bootstrap",
+      "label": "partials.theme-bootstrap",
+      "degree": 1
+    },
+    {
+      "id": "views_notifications_announcements_blade_php_layouts_app",
+      "label": "layouts.app",
+      "degree": 1
+    }
+  ],
+  "surprises": [],
+  "questions": [
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `notifications._inbox-actions`, `layouts.app`, `notifications._center-header` to the rest of the system?",
+      "why": "25 weakly-connected nodes found - possible missing edges."
+    }
+  ]
+}

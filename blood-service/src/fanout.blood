@@ -1,0 +1,131 @@
+namespace blood_service
+
+/// The largest fanout request this service accepts.
+pub const MAX_RECIPIENTS: u64 = 10_000u64
+
+/// Default worker bound when the caller does not send `max_concurrency`.
+pub const DEFAULT_MAX_CONCURRENCY: u64 = 8u64
+
+/// Hard upper bound for `max_concurrency`, even when the caller asks for more.
+pub const MAX_CONCURRENCY: u64 = 64u64
+
+@derive(std.Json, Eq, Show)
+pub struct FanoutRequest {
+    pub recipients: Vec<u64>,
+    pub notification_type: str,
+    pub max_concurrency: Option<u64> = Option.None,
+}
+
+@derive(std.Json, Eq, Show)
+pub struct RecipientStatus {
+    pub recipient_id: u64,
+    pub status: str,
+    pub reason: Option<str> = Option.None,
+}
+
+@derive(std.Json, Eq, Show)
+pub struct FanoutResponse {
+    pub notification_type: str,
+    pub total: u64,
+    pub dispatched: u64,
+    pub failed: u64,
+    pub results: Vec<RecipientStatus>,
+}
+
+/// What one recipient's dispatch attempt produced.
+@derive(Eq, Show)
+pub struct DispatchOutcome {
+    pub delivered: bool,
+    pub reason: Option<str> = Option.None,
+}
+
+/// Stateless per-recipient dispatcher. Production uses `.Live`; tests can
+/// provide a failing layer to exercise partial failures.
+pub service FanoutDispatcher {
+    fn dispatch(recipient_id: u64, notification_type: str) -> DispatchOutcome;
+}
+
+/// The default dispatcher accepts every positive recipient id and rejects `0`.
+pub layer FanoutDispatcher.Live: FanoutDispatcher {
+    fn dispatch(recipient_id: u64, _notification_type: str) -> DispatchOutcome {
+        if recipient_id == 0u64 {
+            DispatchOutcome { delivered: false, reason: .Some("invalid recipient id") }
+        } else {
+            DispatchOutcome { delivered: true, reason: .None }
+        }
+    }
+}
+
+/// Test dispatcher that fails every recipient id divisible by `modulus`.
+pub layer FanoutDispatcher.FailOnMultiple(modulus: u64): FanoutDispatcher {
+    fn dispatch(recipient_id: u64, _notification_type: str) -> DispatchOutcome {
+        if recipient_id == 0u64 {
+            DispatchOutcome { delivered: false, reason: .Some("invalid recipient id") }
+        } else if modulus > 0u64 && recipient_id % modulus == 0u64 {
+            DispatchOutcome { delivered: false, reason: .Some("simulated dispatch failure") }
+        } else {
+            DispatchOutcome { delivered: true, reason: .None }
+        }
+    }
+}
+
+pub fn normalize_max_concurrency(value: Option<u64>) -> u64 {
+    match value {
+        .Some(v) => std.num.clamp<u64>(v, 1u64, MAX_CONCURRENCY),
+        .None => DEFAULT_MAX_CONCURRENCY,
+    }
+}
+
+priv fn status_for(recipient_id: u64, notification_type: str) -> RecipientStatus needs { FanoutDispatcher } {
+    let outcome: DispatchOutcome = FanoutDispatcher.dispatch(recipient_id, notification_type)
+    if outcome.delivered {
+        RecipientStatus { recipient_id, status: "dispatched", reason: outcome.reason }
+    } else {
+        RecipientStatus { recipient_id, status: "failed", reason: outcome.reason }
+    }
+}
+
+/// Dispatches every recipient in bounded chunks. Each chunk uses a `scope`
+/// with one `fork` per recipient, so at most `max_concurrency` dispatches are
+/// in flight at once. A failed recipient never cancels its siblings.
+pub fn dispatch_all(req: FanoutRequest) -> FanoutResponse needs { FanoutDispatcher, std.tasks.Tasks } {
+    let limit: u64 = normalize_max_concurrency(req.max_concurrency)
+    let notification_type: str = req.notification_type.clone()
+    let recipients: Vec<u64> = req.recipients.clone()
+    let results: Vec<RecipientStatus> = scope {
+        let all: Vec<RecipientStatus> = Vec.with_capacity(recipients.len())
+        let start: u64 = 0
+        let n: u64 = recipients.len()
+        while start < n {
+            let end: u64 = std.num.min(n, start + limit)
+            let tasks = Vec.new_linear<std.tasks.Task<RecipientStatus, std.tasks.NoError>>()
+            let i: u64 = start
+            while i < end {
+                let recipient_id: u64 = recipients[i]
+                tasks.push_linear(fork { status_for(recipient_id, notification_type) })
+                i += 1
+            }
+            Vec.drain_with<std.tasks.Task<RecipientStatus, std.tasks.NoError>>(move tasks) { move t =>
+                all.push(t.join_ok())
+            }
+            start = end
+        }
+        move all
+    }
+    let dispatched: u64 = 0
+    let failed: u64 = 0
+    for result in results {
+        if result.status == "dispatched" {
+            dispatched += 1
+        } else {
+            failed += 1
+        }
+    }
+    FanoutResponse {
+        notification_type,
+        total: results.len(),
+        dispatched,
+        failed,
+        results,
+    }
+}

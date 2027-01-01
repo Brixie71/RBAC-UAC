@@ -5,6 +5,8 @@ namespace App\Services\Notifications;
 use App\Mail\SystemAnnouncementMailable;
 use App\Models\User;
 use App\Models\UserNotificationPreference;
+use App\Services\Blood\BloodClient;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -16,8 +18,9 @@ use Throwable;
  * Delivered history row is recorded for the sender. The stored preference is
  * resolved immediately before each queued delivery. A recipient who disabled
  * the category is recorded as a suppressed delivery (never a failure) and
- * receives nothing. Mail is queued per recipient so fan-out returns promptly;
- * each queued mailable records its delivered or failed outcome in the worker.
+ * receives nothing. Blood computes the per-recipient fan-out status for each
+ * chunk (with a PHP fallback) before mail is queued per recipient; each queued
+ * mailable records its delivered or failed outcome in the worker.
  */
 class SystemAnnouncementNotificationService
 {
@@ -31,6 +34,7 @@ class SystemAnnouncementNotificationService
         private readonly NotificationPreferenceChecker $preferenceChecker,
         private readonly NotificationDeliveryRecorder $recorder,
         private readonly UserNotificationRecorder $inbox,
+        private readonly BloodClient $blood,
     ) {}
 
     /**
@@ -53,10 +57,29 @@ class SystemAnnouncementNotificationService
         }
 
         $query->chunkById(200, function ($users) use ($sender, $subject, $body, &$counts): void {
+            $recipientIds = $users->map(fn (User $user): int => (int) $user->getKey())->all();
+            $fanout = $this->blood->fanout($recipientIds, self::NOTIFICATION_TYPE);
+            $statuses = [];
+
+            foreach ($fanout['results'] as $result) {
+                $statuses[(int) $result['recipient_id']] = (string) $result['status'];
+            }
+
             foreach ($users as $user) {
+                $counts['recipients']++;
+                $recipientId = (int) $user->getKey();
+
+                if (($statuses[$recipientId] ?? 'failed') !== 'dispatched') {
+                    Log::warning('Blood fanout did not dispatch a recipient; skipping announcement delivery.', [
+                        'recipient_id' => $recipientId,
+                        'notification_type' => self::NOTIFICATION_TYPE,
+                    ]);
+
+                    continue;
+                }
+
                 $outcome = $this->deliver($sender, $user, $subject, $body);
 
-                $counts['recipients']++;
                 $counts[$outcome]++;
             }
         });

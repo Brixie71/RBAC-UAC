@@ -1,0 +1,102 @@
+namespace blood_service
+
+priv struct Dataset {
+    items: Vec<std.json.Value>,
+    ages: Vec<u64>,
+    statuses: Vec<str>,
+}
+
+priv fn status_for_pick(p: u64) -> str {
+    match p {
+        0u64 => "active",
+        1u64 => "inactive",
+        _ => "pending",
+    }
+}
+
+priv fn gen_dataset(mut t: std.Tape) -> Dataset {
+    let count: u64 = t.uint_span(0u64, 12u64)
+    let items: Vec<std.json.Value> = Vec.with_capacity(count)
+    let ages: Vec<u64> = Vec.with_capacity(count)
+    let statuses: Vec<str> = Vec.with_capacity(count)
+    let i: u64 = 0
+    while i < count {
+        let age: u64 = t.uint_span(0u64, 120u64)
+        let status: str = status_for_pick(t.pick(3u64)).clone()
+        ages.push(age)
+        statuses.push(status.clone())
+        let obj = std.json.object()
+        obj.push("id", std.json.Value.Number { value: std.json.Number { text: "${i}" } })
+        obj.push("age", std.json.Value.Number { value: std.json.Number { text: "${age}" } })
+        obj.push("status", std.json.Value.Str { value: status })
+        items.push(std.json.ObjectBuilder.finish(move obj))
+        i += 1
+    }
+    Dataset { items, ages, statuses }
+}
+
+test "filter handles nested paths, parentheses, and invalid expressions" {
+    let items: Vec<std.json.Value> = [
+        std.json.decode<std.json.Value>("{\"profile\":{\"age\":20},\"status\":\"active\"}")?,
+        std.json.decode<std.json.Value>("{\"profile\":{\"age\":17},\"status\":\"active\"}")?,
+        std.json.decode<std.json.Value>("{\"profile\":{\"age\":30},\"status\":\"inactive\"}")?,
+    ]
+    let kept: Vec<std.json.Value> = filter_items(items, "(.profile.age >= 18 && .status == \"active\") || .status == \"pending\"")?
+    assert kept.len() == 1u64
+    assert std.text.contains(std.json.encode(kept), "\"age\":20")
+    assert (try filter_items(items, ".age >=")) is .Err(_)
+}
+
+test "filter equality and missing fields match null" {
+    let items: Vec<std.json.Value> = [
+        std.json.decode<std.json.Value>("{\"status\":\"active\"}")?,
+        std.json.decode<std.json.Value>("{\"status\":\"inactive\"}")?,
+        std.json.decode<std.json.Value>("{\"other\":1}")?,
+    ]
+    let active: Vec<std.json.Value> = filter_items(items, ".status == \"active\"")?
+    assert active.len() == 1u64
+    let missing: Vec<std.json.Value> = filter_items(items, ".status == null")?
+    assert missing.len() == 1u64
+    let not_active: Vec<std.json.Value> = filter_items(items, ".status != \"active\"")?
+    assert not_active.len() == 2u64
+}
+
+test "filter correctness property" {
+    verify.property(name: "filter_correctness", seed: 11u64, trials: 150u64) { mut t =>
+        let data: Dataset = gen_dataset(mut t)
+        let threshold: u64 = t.uint_span(0u64, 100u64)
+        let expression: str = ".age >= $threshold && .status == \"active\""
+        let expected: Vec<std.json.Value> = Vec.new<std.json.Value>()
+        let i: u64 = 0
+        while i < data.items.len() {
+            if data.ages[i] >= threshold && data.statuses[i] == "active" {
+                expected.push(data.items[i].clone())
+            }
+            i += 1
+        }
+        match (try filter_items(data.items, expression)) {
+            .Ok(filtered) => std.json.encode(filtered) == std.json.encode(expected),
+            .Err(_) => false,
+        }
+    }
+}
+
+test "filter idempotence and order property" {
+    verify.property(name: "filter_idempotence", seed: 23u64, trials: 150u64) { mut t =>
+        let data: Dataset = gen_dataset(mut t)
+        let threshold: u64 = t.uint_span(0u64, 100u64)
+        let expression: str = ".age < $threshold || .status == \"pending\""
+        match (try filter_items(data.items, expression)) {
+            .Ok(first) => {
+                match (try filter_items(first, expression)) {
+                    .Ok(second) => {
+                        std.json.encode(second) == std.json.encode(first)
+                            && first.len() <= data.items.len()
+                    }
+                    .Err(_) => false,
+                }
+            }
+            .Err(_) => false,
+        }
+    }
+}

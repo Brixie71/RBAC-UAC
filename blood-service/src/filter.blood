@@ -1,0 +1,371 @@
+namespace blood_service
+
+/// A filter request: a JSON array and a small jq-style predicate expression.
+///
+/// Supported grammar: one or more comparisons joined by `&&`, `||`, and
+/// parentheses. A comparison is a dotted path, an operator, and a JSON scalar
+/// literal, for example `.age >= 18 && .status == "active"`.
+@derive(std.Json)
+pub struct FilterRequest {
+    pub items: Vec<std.json.Value>,
+    @std.Json(rename: "filter") pub expression: str,
+}
+
+@derive(Copy)
+pub enum FilterError {
+    InvalidExpression { at: u64 },
+}
+
+impl http.Status for FilterError {
+    fn status(_e: Self) -> u16 { 400u16 }
+}
+
+@derive(Copy, Eq, Show)
+priv enum FilterOperator { Eq, Ne, Lt, Le, Gt, Ge }
+
+priv enum Literal {
+    Null,
+    Bool { value: bool },
+    Number { value: f64 },
+    Str { value: str },
+}
+
+priv enum Instr {
+    Compare { path: Vec<str>, op: FilterOperator, literal: Literal },
+    And,
+    Or,
+}
+
+priv struct Cursor {
+    src: str,
+    pos: u64,
+}
+
+priv fn is_space(b: u8) -> bool {
+    b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+priv fn is_ident_start(b: u8) -> bool {
+    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_'
+}
+
+priv fn is_ident_cont(b: u8) -> bool {
+    is_ident_start(b) || (b >= '0' && b <= '9')
+}
+
+priv fn skip_space(mut c: Cursor) {
+    while c.pos < c.src.len() {
+        if is_space(c.src.byte(c.pos)) {
+            c.pos += 1
+        } else {
+            break
+        }
+    }
+}
+
+priv fn consume_literal(mut c: Cursor, lit: str) -> bool {
+    let n: u64 = lit.len()
+    if c.pos + n > c.src.len() {
+        return false
+    }
+    if c.src[c.pos..c.pos + n] == lit {
+        c.pos += n
+        true
+    } else {
+        false
+    }
+}
+
+priv fn expect_byte(mut c: Cursor, expected: u8) -> () fails { FilterError } {
+    skip_space(mut c)
+    if c.pos >= c.src.len() || c.src.byte(c.pos) != expected {
+        fail FilterError.InvalidExpression { at: c.pos }
+    }
+    c.pos += 1
+}
+
+priv fn parse_ident(mut c: Cursor) -> str fails { FilterError } {
+    let start: u64 = c.pos
+    if c.pos >= c.src.len() || !is_ident_start(c.src.byte(c.pos)) {
+        fail FilterError.InvalidExpression { at: start }
+    }
+    c.pos += 1
+    while c.pos < c.src.len() && is_ident_cont(c.src.byte(c.pos)) {
+        c.pos += 1
+    }
+    c.src[start..c.pos].clone()
+}
+
+priv fn parse_path(mut c: Cursor) -> Vec<str> fails { FilterError } {
+    skip_space(mut c)
+    expect_byte(mut c, '.')?
+    let parts: Vec<str> = Vec.new<str>()
+    parts.push(parse_ident(mut c)?)
+    loop {
+        if c.pos < c.src.len() && c.src.byte(c.pos) == '.' {
+            c.pos += 1
+            parts.push(parse_ident(mut c)?)
+        } else {
+            break
+        }
+    }
+    parts
+}
+
+priv fn parse_operator(mut c: Cursor) -> FilterOperator fails { FilterError } {
+    skip_space(mut c)
+    if consume_literal(mut c, "==") { return FilterOperator.Eq }
+    if consume_literal(mut c, "!=") { return FilterOperator.Ne }
+    if consume_literal(mut c, "<=") { return FilterOperator.Le }
+    if consume_literal(mut c, ">=") { return FilterOperator.Ge }
+    if consume_literal(mut c, "<") { return FilterOperator.Lt }
+    if consume_literal(mut c, ">") { return FilterOperator.Gt }
+    fail FilterError.InvalidExpression { at: c.pos }
+}
+
+priv fn parse_string_literal(mut c: Cursor) -> str fails { FilterError } {
+    let start: u64 = c.pos
+    c.pos += 1
+    let escaped: bool = false
+    let closed: bool = false
+    while c.pos < c.src.len() {
+        let b: u8 = c.src.byte(c.pos)
+        if escaped {
+            escaped = false
+            c.pos += 1
+        } else if b == '\\' {
+            escaped = true
+            c.pos += 1
+        } else if b == '"' {
+            c.pos += 1
+            closed = true
+            break
+        } else {
+            c.pos += 1
+        }
+    }
+    if !closed {
+        fail FilterError.InvalidExpression { at: start }
+    }
+    let raw: str = c.src[start..c.pos].clone()
+    match (try std.json.decode<str>(raw)) {
+        .Ok(text) => text,
+        .Err(_) => fail FilterError.InvalidExpression { at: start },
+    }
+}
+
+priv fn parse_number_literal(mut c: Cursor) -> f64 fails { FilterError } {
+    let start: u64 = c.pos
+    if c.pos < c.src.len() && c.src.byte(c.pos) == '-' {
+        c.pos += 1
+    }
+    let digits: u64 = 0
+    while c.pos < c.src.len() {
+        let b: u8 = c.src.byte(c.pos)
+        if b >= '0' && b <= '9' {
+            digits += 1
+            c.pos += 1
+        } else if b == '.' || b == 'e' || b == 'E' || b == '+' || b == '-' {
+            c.pos += 1
+        } else {
+            break
+        }
+    }
+    if digits == 0 || c.pos == start {
+        fail FilterError.InvalidExpression { at: start }
+    }
+    let raw: str = c.src[start..c.pos].clone()
+    match (try std.num.parse_f64(raw)) {
+        .Ok(value) => value,
+        .Err(_) => fail FilterError.InvalidExpression { at: start },
+    }
+}
+
+priv fn parse_literal(mut c: Cursor) -> Literal fails { FilterError } {
+    skip_space(mut c)
+    if consume_literal(mut c, "null") { return Literal.Null }
+    if consume_literal(mut c, "true") { return Literal.Bool { value: true } }
+    if consume_literal(mut c, "false") { return Literal.Bool { value: false } }
+    if c.pos >= c.src.len() {
+        fail FilterError.InvalidExpression { at: c.pos }
+    }
+    let b: u8 = c.src.byte(c.pos)
+    if b == '"' {
+        let text: str = parse_string_literal(mut c)?
+        return Literal.Str { value: text }
+    }
+    let value: f64 = parse_number_literal(mut c)?
+    Literal.Number { value }
+}
+
+priv fn parse_comparison(mut c: Cursor, mut out: Vec<Instr>) -> () fails { FilterError } {
+    let path: Vec<str> = parse_path(mut c)?
+    let op: FilterOperator = parse_operator(mut c)?
+    let literal: Literal = parse_literal(mut c)?
+    out.push(Instr.Compare { path, op, literal })
+}
+
+priv fn parse_primary(mut c: Cursor, mut out: Vec<Instr>) -> () fails { FilterError } {
+    skip_space(mut c)
+    if c.pos < c.src.len() && c.src.byte(c.pos) == '(' {
+        c.pos += 1
+        parse_or(mut c, mut out)?
+        expect_byte(mut c, ')')?
+    } else {
+        parse_comparison(mut c, mut out)?
+    }
+}
+
+priv fn parse_and(mut c: Cursor, mut out: Vec<Instr>) -> () fails { FilterError } {
+    parse_primary(mut c, mut out)?
+    loop {
+        skip_space(mut c)
+        if consume_literal(mut c, "&&") {
+            parse_primary(mut c, mut out)?
+            out.push(Instr.And)
+        } else {
+            break
+        }
+    }
+}
+
+priv fn parse_or(mut c: Cursor, mut out: Vec<Instr>) -> () fails { FilterError } {
+    parse_and(mut c, mut out)?
+    loop {
+        skip_space(mut c)
+        if consume_literal(mut c, "||") {
+            parse_and(mut c, mut out)?
+            out.push(Instr.Or)
+        } else {
+            break
+        }
+    }
+}
+
+priv fn parse_filter(expression: str) -> Vec<Instr> fails { FilterError } {
+    let c = Cursor { src: expression.clone(), pos: 0u64 }
+    let out: Vec<Instr> = Vec.new<Instr>()
+    parse_or(mut c, mut out)?
+    skip_space(mut c)
+    if c.pos != expression.len() {
+        fail FilterError.InvalidExpression { at: c.pos }
+    }
+    out
+}
+
+priv fn lookup_field(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    match (try { v.get(key)? }) {
+        .Ok(value) => .Some(value),
+        .Err(_) => .None,
+    }
+}
+
+priv fn resolve_path(v: std.json.Value, path: [str]) -> std.json.Value {
+    if path.len() == 0u64 {
+        return v.clone()
+    }
+    match lookup_field(v, path[0]) {
+        .Some(next) => resolve_path(next, path[1..]),
+        .None => std.json.Value.Null,
+    }
+}
+
+priv fn number_of(v: std.json.Value) -> Option<f64> {
+    match v {
+        .Number { value } => .Some(std.num.parse_f64(value.text) ?? 0.0),
+        _ => .None,
+    }
+}
+
+priv fn equals_literal(v: std.json.Value, literal: Literal) -> bool {
+    match literal {
+        .Null => match v {
+            .Null => true,
+            _ => false,
+        },
+        .Bool { value: expected } => match v {
+            .Bool { value: actual } => actual == expected,
+            _ => false,
+        },
+        .Str { value: expected } => match v {
+            .Str { value: actual } => actual == expected,
+            _ => false,
+        },
+        .Number { value: expected } => match number_of(v) {
+            .Some(actual) => actual == expected,
+            .None => false,
+        },
+    }
+}
+
+priv fn order_literal(v: std.json.Value, literal: Literal) -> Option<std.Ordering> {
+    match literal {
+        .Number { value: expected } => match number_of(v) {
+            .Some(actual) => .Some(actual.cmp(expected)),
+            .None => .None,
+        },
+        .Str { value: expected } => match v {
+            .Str { value: actual } => .Some(actual.cmp(expected)),
+            _ => .None,
+        },
+        .Null | .Bool { .. } => .None,
+    }
+}
+
+priv fn compare_value(v: std.json.Value, op: FilterOperator, literal: Literal) -> bool {
+    match op {
+        .Eq => equals_literal(v, literal),
+        .Ne => !equals_literal(v, literal),
+        .Lt | .Le | .Gt | .Ge => match order_literal(v, literal) {
+            .Some(order) => match op {
+                .Lt => order is std.Ordering.Less,
+                .Le => order is std.Ordering.Less || order is std.Ordering.Equal,
+                .Gt => order is std.Ordering.Greater,
+                .Ge => order is std.Ordering.Greater || order is std.Ordering.Equal,
+                .Eq | .Ne => false,
+            },
+            .None => false,
+        },
+    }
+}
+
+priv fn pop_bool(mut stack: Vec<bool>) -> bool {
+    match (try stack.pop()) {
+        .Ok(value) => value,
+        .Err(_) => false,
+    }
+}
+
+priv fn eval_instructions(instructions: [Instr], item: std.json.Value) -> bool {
+    let stack: Vec<bool> = Vec.new<bool>()
+    for i in 0..instructions.len() {
+        match instructions[i] {
+            .Compare { path, op, literal } => {
+                stack.push(compare_value(resolve_path(item, path), op, literal))
+            }
+            .And => {
+                let right: bool = pop_bool(mut stack)
+                let left: bool = pop_bool(mut stack)
+                stack.push(left && right)
+            }
+            .Or => {
+                let right: bool = pop_bool(mut stack)
+                let left: bool = pop_bool(mut stack)
+                stack.push(left || right)
+            }
+        }
+    }
+    stack.get_cloned(0) ?? false
+}
+
+/// Returns the items that satisfy `expression`, keeping their original order.
+pub fn filter_items(items: Vec<std.json.Value>, expression: str) -> Vec<std.json.Value> fails { FilterError } {
+    let instructions: Vec<Instr> = parse_filter(expression)?
+    let out: Vec<std.json.Value> = Vec.with_capacity(items.len())
+    for i in 0..items.len() {
+        if eval_instructions(instructions, items[i]) {
+            out.push(items[i].clone())
+        }
+    }
+    out
+}

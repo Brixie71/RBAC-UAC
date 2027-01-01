@@ -1,0 +1,68 @@
+namespace blood_service
+
+test "fanout live dispatcher isolates an invalid recipient" {
+    provide { std.tasks.Tasks.Deterministic, FanoutDispatcher.Live } {
+        let req = FanoutRequest {
+            recipients: [1u64, 0u64, 3u64],
+            notification_type: "system_announcement",
+            max_concurrency: .Some(2u64),
+        }
+        let res: FanoutResponse = dispatch_all(req)
+        assert res.notification_type == "system_announcement"
+        assert res.total == 3u64
+        assert res.dispatched == 2u64
+        assert res.failed == 1u64
+        assert res.results.len() == 3u64
+        assert res.results[0].recipient_id == 1u64 && res.results[0].status == "dispatched"
+        assert res.results[1].recipient_id == 0u64 && res.results[1].status == "failed"
+        assert res.results[2].recipient_id == 3u64 && res.results[2].status == "dispatched"
+    }
+}
+
+test "fanout clamps max concurrency" {
+    assert normalize_max_concurrency(.None) == DEFAULT_MAX_CONCURRENCY
+    assert normalize_max_concurrency(.Some(0u64)) == 1u64
+    assert normalize_max_concurrency(.Some(999u64)) == MAX_CONCURRENCY
+    assert normalize_max_concurrency(.Some(4u64)) == 4u64
+}
+
+test "fanout partial failure property" {
+    provide { std.tasks.Tasks.Deterministic } {
+        verify.property(name: "fanout_partial_failure", seed: 7u64, trials: 100u64) { mut t =>
+            let modulus: u64 = t.uint_span(2u64, 7u64)
+            let count: u64 = t.uint_span(0u64, 12u64)
+            let max_concurrency: u64 = t.uint_span(1u64, 4u64)
+            let recipients: Vec<u64> = Vec.with_capacity(count)
+            let expected_dispatched: u64 = 0u64
+            for _ in 0..count {
+                let recipient_id: u64 = t.uint_span(0u64, 50u64)
+                recipients.push(recipient_id)
+                if recipient_id != 0u64 && recipient_id % modulus != 0u64 {
+                    expected_dispatched += 1
+                }
+            }
+            provide { FanoutDispatcher.FailOnMultiple(modulus) } {
+                let res: FanoutResponse = dispatch_all(FanoutRequest {
+                    recipients: recipients.clone(),
+                    notification_type: "security_alert",
+                    max_concurrency: .Some(max_concurrency),
+                })
+                let ok: bool = res.total == count
+                    && res.dispatched == expected_dispatched
+                    && res.failed == count - expected_dispatched
+                    && res.results.len() == count
+                let i: u64 = 0
+                while ok && i < count {
+                    let recipient_id: u64 = recipients[i]
+                    let should_dispatch: bool = recipient_id != 0u64 && recipient_id % modulus != 0u64
+                    let want: str = if should_dispatch { "dispatched" } else { "failed" }
+                    if res.results[i].recipient_id != recipient_id || res.results[i].status != want {
+                        return false
+                    }
+                    i += 1
+                }
+                ok
+            }
+        }
+    }
+}

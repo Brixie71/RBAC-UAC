@@ -57,6 +57,7 @@ class AppearanceSettingsController extends Controller
             'accents' => (array) config('theme.accents', []),
             'themes' => (array) config('theme.themes', ['light', 'dark', 'system']),
             'loginLogoSizes' => (array) config('theme.login_logo_sizes', []),
+            'portalSlideTransitions' => (array) config('theme.portal_slide_transitions', []),
             'densities' => (array) config('theme.densities', []),
             'menuDefaults' => (array) config('theme.menu_items', []),
             'widgetDefaults' => (array) config('theme.dashboard_widgets', []),
@@ -84,6 +85,8 @@ class AppearanceSettingsController extends Controller
                 $files[$key] = $request->file($key);
             }
 
+            $files['portal_slides'] = $request->file('portal_slides', []);
+
             $result = $this->branding->updateBranding([
                 'brand_name' => $request->input('brand_name'),
                 'brand_default_accent' => $request->input('brand_default_accent', 'default'),
@@ -91,11 +94,14 @@ class AppearanceSettingsController extends Controller
                 'login_welcome_text' => $request->input('login_welcome_text'),
                 'login_logo_size' => $this->loginLogoSizeInput($request),
                 'footer_text' => $request->input('footer_text'),
+                'footer_copyright' => $request->input('footer_copyright'),
+                'portal_slide_transition' => $request->input('portal_slide_transition'),
                 'support_url' => $request->input('support_url'),
                 'remove_logo_light' => $request->boolean('remove_logo_light'),
                 'remove_logo_dark' => $request->boolean('remove_logo_dark'),
                 'remove_favicon' => $request->boolean('remove_favicon'),
-                'remove_login_background' => $request->boolean('remove_login_background'),
+                'remove_portal_background' => $request->boolean('remove_portal_background'),
+                'remove_portal_slides' => $request->boolean('remove_portal_slides'),
             ], $files, $actor, $ip);
 
             $redirect = redirect()

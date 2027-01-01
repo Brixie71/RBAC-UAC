@@ -15,16 +15,11 @@
     @endif
     @stack('styles')
 </head>
-<body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+<body class="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
     {{-- Keyboard accessibility: skip past the navigation chrome --}}
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
         Skip to main content
     </a>
-
-    @include('partials.site-announcements', [
-        'announcements' => $siteAnnouncements['top'] ?? collect(),
-        'variant' => 'top',
-    ])
 
     {{-- Top navigation bar --}}
     <x-navbar />
@@ -33,27 +28,18 @@
     <div id="sidebar-backdrop" aria-hidden="true" class="fixed inset-0 z-20 hidden bg-slate-950/50 lg:hidden"></div>
 
     {{-- Sidebar + main content --}}
-    <div class="flex min-h-[calc(100dvh-4rem)]">
+    <div class="flex min-h-[calc(100dvh-4rem)] flex-1">
         <x-sidebar :nav="$nav ?? []" :menu-config="$menuConfig ?? []" :collapse-labels="(bool) ($appSettings['layout.sidebar_collapse_labels'] ?? false)" />
 
-        <main id="main-content" class="min-w-0 flex-1">
-            <div class="space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-                @include('partials.site-announcements', [
-                    'announcements' => $siteAnnouncements['inline'] ?? collect(),
-                    'variant' => 'inline',
-                ])
-                @yield('content')
+        <div class="flex min-w-0 flex-1 flex-col">
+            <main id="main-content" class="min-w-0 flex-1">
+                <div class="space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+                    @yield('content')
+                </div>
+            </main>
 
-                @if (! empty($branding['footer_text'] ?? null))
-                    <footer class="border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                        {{ $branding['footer_text'] }}
-                        @if (! empty($branding['support_url'] ?? null))
-                            <a href="{{ $branding['support_url'] }}" class="ml-1 font-medium text-indigo-600 hover:underline dark:text-indigo-400" target="_blank" rel="noopener noreferrer">Support</a>
-                        @endif
-                    </footer>
-                @endif
-            </div>
-        </main>
+            <x-site-footer />
+        </div>
     </div>
 
     {{-- Mobile sidebar drawer behaviour - vanilla JS, no framework required --}}

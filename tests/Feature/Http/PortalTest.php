@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http;
 
+use App\Models\Announcement;
 use App\Models\System;
 use App\Models\User;
 use App\Models\UserLevel;
@@ -34,7 +35,6 @@ class PortalTest extends TestCase
             ->get(route('portal.index'))
             ->assertOk()
             ->assertSee('Module launcher')
-            ->assertSee('Choose a module to continue.')
             ->assertSee('data-module="uac"', false)
             ->assertSee('href="'.route('view.Home.php').'"', false);
     }
@@ -150,6 +150,37 @@ class PortalTest extends TestCase
             ->assertOk()
             ->assertSee('CRM Suite')
             ->assertSee('href="https://crm.example.test"', false);
+    }
+
+    public function test_portal_replicates_the_announcements_sidebar_and_navbar_notifications(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('portal.index'))
+            ->assertOk()
+            ->assertDontSee('data-announcements-open', false);
+
+        Announcement::query()->create([
+            'subject' => 'Portal notice',
+            'body' => 'Shown in the portal sidebar.',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('portal.index'))
+            ->assertOk()
+            ->assertSee('data-announcements-open', false)
+            ->assertSee('aria-controls="portal-announcements-panel"', false)
+            ->assertSee('data-announcements-panel', false)
+            ->assertSee('Public announcements')
+            ->assertSee('Portal notice')
+            ->assertSee('uac-login-announcements-seen', false)
+            ->assertSee('data-notification-bell', false)
+            ->assertSee('data-feed-url="'.route('notifications.feed').'"', false)
+            ->assertSee('id="notification-menu"', false)
+            ->assertSee('id="notification-modal"', false)
+            ->assertSee('data-popup-enabled', false)
+            ->assertDontSee('data-announcement-banner', false);
     }
 
     public function test_shell_user_menu_contains_home_link_to_the_portal(): void

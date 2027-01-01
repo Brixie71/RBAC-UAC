@@ -967,6 +967,48 @@ html[data-high-contrast='true'] a[u] {
 
 /*
 |--------------------------------------------------------------------------
+| Login screen announcements
+|--------------------------------------------------------------------------
+| Guests have no account, so read state lives in localStorage. The script
+| in partials.login-announcements sets data-state to "new" or "seen" on
+| each item. New items stay highlighted; seen items are muted.
+*/
+
+.login-announcement {
+    border-left: 4px solid transparent;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.login-announcement-title { color: var(--color-slate-500); }
+.login-announcement-meta { color: var(--color-slate-400); }
+.login-announcement-body { color: var(--color-slate-500); }
+.login-announcement-new { display: none; }
+
+.dark .login-announcement-title { color: var(--color-slate-400); }
+.dark .login-announcement-meta { color: var(--color-slate-500); }
+.dark .login-announcement-body { color: var(--color-slate-500); }
+
+.login-announcement[data-state='new'] {
+    border-left-color: var(--color-indigo-500);
+    background-color: color-mix(in oklab, var(--color-indigo-50) 60%, transparent);
+}
+
+.login-announcement[data-state='new'] .login-announcement-title { color: var(--color-slate-900); }
+.login-announcement[data-state='new'] .login-announcement-meta { color: var(--color-slate-500); }
+.login-announcement[data-state='new'] .login-announcement-body { color: var(--color-slate-600); }
+.login-announcement[data-state='new'] .login-announcement-new { display: inline-flex; }
+
+.dark .login-announcement[data-state='new'] {
+    border-left-color: var(--color-indigo-400);
+    background-color: color-mix(in oklab, var(--color-indigo-500) 10%, transparent);
+}
+
+.dark .login-announcement[data-state='new'] .login-announcement-title { color: #fff; }
+.dark .login-announcement[data-state='new'] .login-announcement-meta { color: var(--color-slate-400); }
+.dark .login-announcement[data-state='new'] .login-announcement-body { color: var(--color-slate-300); }
+
+/*
+|--------------------------------------------------------------------------
 | Sortable menu rows (Appearance & Settings > Layout)
 |--------------------------------------------------------------------------
 | Rows are dragged by their handle; resources/js/menu-order.js toggles
@@ -1063,4 +1105,112 @@ html[data-high-contrast='true'] a[u] {
     #app-sidebar[data-sidebar-collapse-labels='true'][data-sidebar-expanded='true'] .sidebar-collapse-chevron {
         display: block;
     }
+}
+
+/* Portal background media, slideshow, and readability vignette. */
+.portal-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.portal-slides {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.portal-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    will-change: opacity, transform;
+}
+
+.portal-slide.is-active {
+    opacity: 1;
+}
+
+.portal-slides[data-transition='fade'] .portal-slide {
+    transition: opacity 1200ms ease;
+}
+
+.portal-slides[data-transition='slide'] .portal-slide {
+    transform: translateX(4%) scale(1.04);
+    transition: opacity 1000ms ease, transform 1400ms ease;
+}
+
+.portal-slides[data-transition='slide'] .portal-slide.is-active {
+    transform: translateX(0) scale(1);
+}
+
+.portal-slides[data-transition='zoom'] .portal-slide {
+    transform: scale(1.14);
+    transition: opacity 1000ms ease, transform 1600ms ease;
+}
+
+.portal-slides[data-transition='zoom'] .portal-slide.is-active {
+    transform: scale(1);
+}
+
+.portal-slides[data-transition='kenburns'] .portal-slide {
+    transition: opacity 1200ms ease;
+}
+
+.portal-slides[data-transition='kenburns'] .portal-slide.is-active {
+    animation: portal-kenburns 7s ease-out forwards;
+}
+
+@keyframes portal-kenburns {
+    from { transform: scale(1) translate3d(0, 0, 0); }
+    to { transform: scale(1.1) translate3d(1.5%, -1.5%, 0); }
+}
+
+.portal-grid {
+    background-image: linear-gradient(to right, rgba(99, 102, 241, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+}
+
+.portal-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(248, 250, 252, 0.38) 0%, rgba(148, 163, 184, 0.58) 100%);
+}
+
+.dark .portal-vignette {
+    background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.45) 0%, rgba(2, 6, 23, 0.84) 100%);
+}
+
+html[data-high-contrast='true'] .portal-vignette {
+    background: radial-gradient(ellipse at center, rgba(248, 250, 252, 0.65) 0%, rgba(100, 116, 139, 0.75) 100%);
+}
+
+html[data-high-contrast='true'].dark .portal-vignette {
+    background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.7) 0%, rgba(2, 6, 23, 0.94) 100%);
+}
+
+html[data-reduce-motion='true'] .portal-slide {
+    transition: none;
+    animation: none;
+}
+
+html[data-reduce-motion='true'] .portal-slide.is-active {
+    animation: none;
+    transform: none;
+}
+
+.portal-welcome {
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9), 0 0 18px rgba(255, 255, 255, 0.7);
+}
+
+.dark .portal-welcome {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75), 0 0 22px rgba(0, 0, 0, 0.65);
 }

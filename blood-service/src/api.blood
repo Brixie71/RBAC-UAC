@@ -1,0 +1,63 @@
+namespace blood_service
+
+/// Name reported by the health check.
+pub const SERVICE_NAME: str = "blood-service"
+
+/// Version reported by the health check.
+pub const SERVICE_VERSION: str = "0.1.0"
+
+@derive(std.Json, Eq, Show)
+pub struct HealthResponse {
+    pub status: str,
+    pub service: str,
+    pub version: str,
+}
+
+@derive(Copy)
+pub enum ApiError {
+    InvalidNotificationType,
+    TooManyRecipients { count: u64, max: u64 },
+}
+
+impl http.Status for ApiError {
+    fn status(e: Self) -> u16 {
+        match e {
+            .InvalidNotificationType => 400u16,
+            .TooManyRecipients { .. } => 413u16,
+        }
+    }
+}
+
+/// HTTP API for the Blood sidecar: health, fanout, and JSON filtering.
+@derive(http.Api)
+@http.Api(description: "Stateless fanout and JSON filter sidecar for UAC")
+pub service BloodApi {
+    @http.get(path: "/health", public: true)
+    fn health() -> HealthResponse
+
+    @http.post(path: "/fanout")
+    fn fanout(input: FanoutRequest) -> FanoutResponse fails { ApiError }
+
+    @http.post(path: "/filter")
+    fn apply_filter(input: FilterRequest) -> Vec<std.json.Value> fails { FilterError }
+}
+
+layer BloodApiLive: BloodApi needs { FanoutDispatcher, std.tasks.Tasks } {
+    fn health() -> HealthResponse {
+        HealthResponse { status: "ok", service: SERVICE_NAME, version: SERVICE_VERSION }
+    }
+
+    fn fanout(input: FanoutRequest) -> FanoutResponse fails { ApiError } {
+        if input.notification_type.trim().len() == 0u64 {
+            fail ApiError.InvalidNotificationType
+        }
+        if input.recipients.len() > MAX_RECIPIENTS {
+            fail ApiError.TooManyRecipients { count: input.recipients.len(), max: MAX_RECIPIENTS }
+        }
+        dispatch_all(input)
+    }
+
+    fn apply_filter(input: FilterRequest) -> Vec<std.json.Value> fails { FilterError } {
+        filter_items(input.items, input.expression)?
+    }
+}

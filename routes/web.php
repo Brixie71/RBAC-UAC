@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AnnouncementController;
-use App\Http\Controllers\AnnouncementDismissalController;
 use App\Http\Controllers\AppearanceSettingsController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\EmailChangeVerificationController;
@@ -110,8 +109,6 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/preferences', [PreferencesController::class, 'update'])->name('preferences.update');
     });
     Route::post('/session/heartbeat', SessionHeartbeatController::class)->name('session.heartbeat');
-    Route::post('/announcements/{announcement}/dismiss', AnnouncementDismissalController::class)
-        ->name('announcements.dismiss');
 });
 
 Route::middleware(['auth', 'permission'])->group(function (): void {

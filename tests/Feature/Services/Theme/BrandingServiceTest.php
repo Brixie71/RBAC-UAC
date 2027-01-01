@@ -57,6 +57,87 @@ class BrandingServiceTest extends TestCase
             && $log->user_id === $actor->getKey()));
     }
 
+    public function test_footer_copyright_is_persisted_and_exposed_in_branding(): void
+    {
+        $actor = User::factory()->create();
+        $service = $this->app->make(BrandingService::class);
+
+        $service->updateBranding([
+            'brand_default_accent' => 'default',
+            'brand_custom_color' => '',
+            'footer_copyright' => 'Gerona Junior College, All rights Reserved',
+        ], [], $actor);
+
+        $this->assertSame(
+            'Gerona Junior College, All rights Reserved',
+            $this->app->make(AppSettings::class)->get('footer.copyright'),
+        );
+        $this->assertSame(
+            'Gerona Junior College, All rights Reserved',
+            $service->branding()['footer_copyright'],
+        );
+    }
+
+    public function test_portal_background_accepts_video_and_is_flagged_as_video(): void
+    {
+        $actor = User::factory()->create();
+        $service = $this->app->make(BrandingService::class);
+
+        $service->updateBranding([
+            'brand_default_accent' => 'default',
+            'brand_custom_color' => '',
+        ], ['portal_background' => UploadedFile::fake()->create('portal.mp4', 100, 'video/mp4')], $actor);
+
+        $path = $this->app->make(AppSettings::class)->get('portal.background');
+        $this->assertIsString($path);
+        Storage::disk('public')->assertExists($path);
+        $branding = $service->branding();
+        $this->assertTrue($branding['portal_background_is_video']);
+        $this->assertNotNull($branding['portal_background_url']);
+    }
+
+    public function test_portal_slideshow_stores_images_and_transition(): void
+    {
+        $actor = User::factory()->create();
+        $service = $this->app->make(BrandingService::class);
+
+        $first = UploadedFile::fake()->image('one.png', 320, 180);
+        $second = UploadedFile::fake()->image('two.png', 320, 180);
+
+        $service->updateBranding([
+            'brand_default_accent' => 'default',
+            'brand_custom_color' => '',
+            'portal_slide_transition' => 'zoom',
+        ], ['portal_slides' => [$first, $second]], $actor);
+
+        $slides = $this->app->make(AppSettings::class)->get('portal.slides');
+        $this->assertCount(2, $slides);
+        Storage::disk('public')->assertExists($slides[0]);
+        Storage::disk('public')->assertExists($slides[1]);
+
+        $branding = $service->branding();
+        $this->assertCount(2, $branding['portal_slide_urls']);
+        $this->assertSame('zoom', $branding['portal_slide_transition']);
+
+        $service->updateBranding([
+            'brand_default_accent' => 'default',
+            'brand_custom_color' => '',
+        ], [], $actor);
+
+        try {
+            $service->updateBranding([
+                'brand_default_accent' => 'default',
+                'brand_custom_color' => '',
+                'portal_slide_transition' => 'spin',
+            ], [], $actor);
+            $this->fail('Expected invalid slideshow transition rejection.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('portal_slide_transition', $exception->errors());
+        }
+
+        $this->assertSame('zoom', $branding['portal_slide_transition']);
+    }
+
     public function test_login_logo_size_is_validated_persisted_and_audited(): void
     {
         $actor = User::factory()->create();

@@ -8,7 +8,8 @@
     @include('partials.theme-bootstrap')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+<body class="flex min-h-screen flex-col bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+    <div class="flex w-full flex-1 items-center justify-center px-4 py-8">
     <div class="w-full max-w-md">
         <div class="mb-6 text-center">
             <h1 class="text-2xl font-semibold tracking-tight text-indigo-700 dark:text-indigo-400">{{ config('app.name', 'UAC') }}</h1>
@@ -45,6 +46,9 @@
             </form>
         </div>
     </div>
+    </div>
+
+    <x-site-footer />
 
     <x-theme-toggle />
     @include('partials.flash-toasts')

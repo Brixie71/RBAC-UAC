@@ -13,6 +13,8 @@ use App\Models\UserNotification;
 use App\Models\UserNotificationPreference;
 use Database\Seeders\UacFoundationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Tests\TestCase;
@@ -326,6 +328,91 @@ class AnnouncementControllerTest extends TestCase
 
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringContainsString('&lt;script&gt;', $html);
+    }
+
+    public function test_enabled_blood_fanout_skips_failed_recipients_before_queueing(): void
+    {
+        config([
+            'uac.blood.enabled' => true,
+            'services.blood.url' => 'http://blood.test',
+        ]);
+
+        $dispatched = User::factory()->create(['email' => 'dispatched@example.test']);
+        $failed = User::factory()->create(['email' => 'failed@example.test']);
+
+        Http::fake([
+            'http://blood.test/fanout' => Http::response([
+                'notification_type' => 'system_announcement',
+                'total' => 2,
+                'dispatched' => 1,
+                'failed' => 1,
+                'results' => [
+                    ['recipient_id' => $dispatched->getKey(), 'status' => 'dispatched', 'reason' => null],
+                    ['recipient_id' => $failed->getKey(), 'status' => 'failed', 'reason' => 'invalid recipient id'],
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), [
+                'subject' => 'Release v2',
+                'body' => 'The access console has been refreshed.',
+            ])
+            ->assertRedirect(route('add.Notifications.php'));
+
+        Mail::assertQueued(SystemAnnouncementMailable::class, 1);
+        Mail::assertQueued(
+            SystemAnnouncementMailable::class,
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($dispatched->email),
+        );
+        Mail::assertNotQueued(
+            SystemAnnouncementMailable::class,
+            fn (SystemAnnouncementMailable $mail): bool => $mail->hasTo($failed->email),
+        );
+        $this->assertDatabaseHas('user_notifications', [
+            'user_id' => $dispatched->getKey(),
+            'title' => 'Release v2',
+        ]);
+        $this->assertDatabaseMissing('user_notifications', [
+            'user_id' => $failed->getKey(),
+        ]);
+
+        $entry = AuditLog::query()->where('action', 'announcement.sent')->sole();
+        $this->assertSame(2, $entry->new_values['recipients']);
+        $this->assertSame(1, $entry->new_values['queued']);
+
+        Http::assertSent(function (ClientRequest $request) use ($dispatched, $failed): bool {
+            return $request->url() === 'http://blood.test/fanout'
+                && $request['notification_type'] === 'system_announcement'
+                && in_array($dispatched->getKey(), $request['recipients'], true)
+                && in_array($failed->getKey(), $request['recipients'], true);
+        });
+    }
+
+    public function test_blood_fanout_failure_falls_back_to_php_and_queues_all_recipients(): void
+    {
+        config([
+            'uac.blood.enabled' => true,
+            'services.blood.url' => 'http://blood.test',
+        ]);
+        Http::fake([
+            'http://blood.test/fanout' => Http::response(['error' => 'down'], 503),
+        ]);
+
+        $first = User::factory()->create(['email' => 'first@example.test']);
+        $second = User::factory()->create(['email' => 'second@example.test']);
+
+        $this->actingAs($this->admin)
+            ->post(route('create.Notifications.php'), [
+                'subject' => 'Release v2',
+                'body' => 'The access console has been refreshed.',
+            ])
+            ->assertRedirect(route('add.Notifications.php'));
+
+        Mail::assertQueued(SystemAnnouncementMailable::class, 2);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $first->getKey()]);
+        $this->assertDatabaseHas('user_notifications', ['user_id' => $second->getKey()]);
+        Http::assertSent(fn (ClientRequest $request): bool => $request->url() === 'http://blood.test/fanout');
     }
 
     private function makeAdmin(): User

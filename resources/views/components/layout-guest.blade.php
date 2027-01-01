@@ -17,16 +17,12 @@
     @endif
 </head>
 <body
-    class="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-10 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100"
+    class="flex min-h-screen flex-col bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100"
     @if ($backgroundUrl)
         style="background-image: linear-gradient(rgba(248, 250, 252, 0.86), rgba(248, 250, 252, 0.92)), url('{{ $backgroundUrl }}'); background-size: cover; background-position: center;"
     @endif
 >
-    @include('partials.site-announcements', [
-        'announcements' => ($siteAnnouncements['top'] ?? collect()),
-        'variant' => 'top',
-    ])
-
+    <div class="flex w-full flex-1 items-center justify-center px-4 py-10">
     <div class="w-full max-w-md">
         <div class="mb-6 text-center">
             @if (! empty($branding['logo_light_url'] ?? null) || ! empty($branding['logo_dark_url'] ?? null))
@@ -44,17 +40,10 @@
             {{ $slot }}
         </div>
 
-        @if (! empty($branding['footer_text'] ?? null) || ! empty($branding['support_url'] ?? null))
-            <footer class="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                @if (! empty($branding['footer_text'] ?? null))
-                    <span>{{ $branding['footer_text'] }}</span>
-                @endif
-                @if (! empty($branding['support_url'] ?? null))
-                    <a href="{{ $branding['support_url'] }}" class="font-medium text-indigo-600 hover:underline dark:text-indigo-400" target="_blank" rel="noopener noreferrer">Support</a>
-                @endif
-            </footer>
-        @endif
     </div>
+    </div>
+
+    <x-site-footer />
 
     <x-theme-toggle />
     @include('partials.flash-toasts')
